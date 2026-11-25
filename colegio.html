@@ -319,6 +319,7 @@
                 <button type="button" class="btn-outline" id="btn-instalar" style="display:none;" onclick="instalarApp()">📲 Instalar App</button>
                 <button type="button" class="btn-outline" id="btn-tema" onclick="alternarModoOscuro()">🌙 Oscuro</button>
                 <button type="button" class="btn-outline" onclick="window.location.href='index.html'">🏠 Portal</button>
+                <button type="button" class="btn-outline" style="color: var(--danger); border-color: var(--danger);" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
             </div>
         </div>
 
@@ -1079,76 +1080,60 @@
             `;
         }
 
-        async function sincronizarTodo(silencioso = false) {
-            const vigente = await protegerModuloPorVigencia('colegio');
-            if (!vigente) return;
-
+                async function sincronizarTodo(silencioso = false) {
             if (!navigator.onLine) {
-                actualizarIndicadoresRed();
-                if (!silencioso) mostrarMsg('Sin conexión: todo sigue guardado localmente');
+                if (!silencioso) alert('No hay conexión a internet. Los datos se guardarán localmente.');
                 return;
             }
 
             if (!silencioso) document.getElementById('loading').style.display = 'block';
+            
             try {
-                const restantes = [];
-                for (const op of colaSync) {
-                    const { error } = await supabaseClient.from(op.tabla).insert([op.payload]);
-                    if (error) restantes.push(op);
+                // 1. SUBIR DATOS PENDIENTES (PUSH)
+                if (colaSync.length > 0) {
+                    const restantes = [];
+                    for (const op of colaSync) {
+                        const { error } = await supabaseClient.from(op.tabla).insert([op.payload]);
+                        if (error) {
+                            console.error("Error subiendo a", op.tabla, error);
+                            restantes.push(op); // Si falla, se queda en la cola
+                        }
+                    }
+                    colaSync = restantes;
+                    guardarColaLocal();
                 }
-                colaSync = restantes;
-                guardarColaLocal();
 
+                // 2. DESCARGAR DATOS NUEVOS (PULL)
                 const [resAlumnos, resCursos, resTareas] = await Promise.all([
                     supabaseClient.from('col_alumnos').select('*').eq('establecimiento_id', MI_ESTABLECIMIENTO_ID),
                     supabaseClient.from('col_cursos').select('*').eq('establecimiento_id', MI_ESTABLECIMIENTO_ID),
                     supabaseClient.from('col_tareas').select('*')
                 ]);
 
+                // Mezclar alumnos sin duplicar
                 if (resAlumnos.data) {
                     resAlumnos.data.forEach(rem => {
-                        if (!db.alumnos.some(loc => loc.nombre === rem.nombre && loc.codigo === (rem.codigo || '-'))) {
-                            db.alumnos.push({
-                                id: rem.id,
-                                nombre: rem.nombre,
-                                codigo: rem.codigo || '-',
-                                gradoId: null,
-                                seccionId: null,
-                                encargado: rem.encargado || '-',
-                                telefono: '-'
-                            });
+                        if (!db.alumnos.some(loc => loc.nombre === rem.nombre)) {
+                            db.alumnos.push({ id: rem.id, nombre: rem.nombre, codigo: rem.codigo, encargado: rem.encargado });
                         }
                     });
                 }
 
+                // Mezclar cursos
                 if (resCursos.data) {
                     resCursos.data.forEach(rem => {
                         if (!db.materias.some(loc => loc.nombre === rem.nombre)) {
-                            db.materias.push({ id: rem.id, nombre: rem.nombre, maestroId: null, gradoId: null });
-                        }
-                    });
-                }
-
-                if (resTareas.data) {
-                    resTareas.data.forEach(rem => {
-                        if (!db.tareas.some(loc => loc.nombre === rem.nombre_tarea && loc.bloque === rem.bimestre)) {
-                            db.tareas.push({
-                                id: rem.id,
-                                materiaId: rem.curso_id,
-                                bloque: rem.bimestre,
-                                nombre: rem.nombre_tarea,
-                                punteo: rem.punteo_maximo
-                            });
+                            db.materias.push({ id: rem.id, nombre: rem.nombre });
                         }
                     });
                 }
 
                 guardarEstadoLocal();
                 renderizarTodo();
-                if (!silencioso) mostrarMsg('✅ Sincronización con Supabase completada');
+                if (!silencioso) mostrarMsg('✅ Sincronización completada con la nube.');
             } catch (err) {
                 console.warn('Error en sincronización:', err);
-                if (!silencioso) mostrarMsg('No se pudo completar la sincronización; los datos siguen a salvo localmente');
+                if (!silencioso) mostrarMsg('No se pudo sincronizar, pero tus datos están a salvo localmente.');
             } finally {
                 document.getElementById('loading').style.display = 'none';
             }
