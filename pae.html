@@ -3,179 +3,937 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ÁguilaSoft PAE — Alimentación Escolar</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <title>Sistema PAE - by Gerardo Xiquin</title>
     <script src="https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/sql-wasm.js"></script>
+    <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
     <style>
-        :root { --primary: #154670; --success: #27ae60; --danger: #e74c3c; --bg: #F5F7F9; --accent: #EE6C12; --warning: #f39c12; --blue: #2980b9; --orange: #d35400; }
+        :root { --primary: #2c3e50; --success: #27ae60; --danger: #e74c3c; --bg: #ecf0f1; --accent: #8e44ad; --warning: #f39c12; --blue: #2980b9; --orange: #d35400;}
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; min-height: 100vh; background: var(--bg); }
-        .sidebar { width: 255px; background: var(--primary); color: white; display: flex; flex-direction: column; flex-shrink: 0; }
-        .sidebar h2 { text-align: center; padding: 15px 10px; border-bottom: 1px solid rgba(255,255,255,0.15); margin: 0; font-size: 18px; }
-        .sidebar button { background: none; border: none; color: white; padding: 14px 18px; text-align: left; font-size: 14px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .sidebar button:hover, .sidebar button.active { background: rgba(255,255,255,0.14); border-left: 5px solid var(--accent); }
-        .main-content { flex: 1; padding: 20px; overflow-y: auto; }
-        .module { display: none; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; background: var(--bg); overflow: hidden; }
+        #spinner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.7); z-index: 9999; display: none; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; }
+        .spinner { border: 6px solid #f3f3f3; border-top: 6px solid var(--accent); border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .spinner-text { margin-top: 15px; font-weight: bold; color: var(--primary); font-size: 16px; background: white; padding: 5px 10px; border-radius: 5px;}
+        .sidebar { width: 260px; background: var(--primary); color: white; display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; }
+        .sidebar h2 { text-align: center; padding: 15px 0; border-bottom: 1px solid #34495e; margin: 0; font-size: 18px; }
+        .sidebar button { background: none; border: none; color: white; padding: 15px 20px; text-align: left; font-size: 14px; cursor: pointer; border-bottom: 1px solid #34495e; transition: 0.3s; white-space: nowrap;}
+        .sidebar button:hover, .sidebar button.active { background: #34495e; border-left: 5px solid var(--success); }
+        .sidebar .backup-btns { margin-top: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; background: #223140;}
+        .sidebar .backup-btns button { border-radius: 5px; border: none; padding: 10px; color: white; cursor: pointer; font-weight: bold; text-align: center;}
+        .main-content { flex: 1; padding: 20px; overflow-y: auto; width: 100%; }
+        .module { display: none; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px;}
         .module.active { display: block; }
+        h1, h2, h3 { color: var(--primary); margin-top: 0; }
         .card { border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #fafafa; }
-        .form-group { margin-bottom: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
-        input, select { padding: 9px 11px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-        button.btn { padding: 9px 14px; background: var(--success); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .form-group { margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        input, select, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; width: 100%; max-width: 300px; }
+        button.btn { padding: 10px 15px; background: var(--success); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
         button.btn-accent { background: var(--accent); }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-        th, td { padding: 9px 10px; border: 1px solid #ddd; text-align: left; }
-        th { background: var(--primary); color: white; }
+        button.btn-warning { background: var(--warning); }
+        button.btn-blue { background: var(--blue); }
+        button.btn-orange { background: var(--orange); }
+        button.btn-magic { background: #c0392b; width: 100%; margin-bottom: 10px; font-size: 15px; padding: 12px;}
+        button.btn-magic-blue { background: #2980b9; width: 100%; margin-bottom: 15px; font-size: 15px; padding: 12px;}
+        .table-container { overflow-x: auto; width: 100%; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; min-width: 500px;}
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+        th { background: #f8f9fa; }
+        .input-cantidad { width: 80px; padding: 5px; font-weight: bold; color: #2c3e50; border: 1px solid var(--accent); background: #f4ecf7; text-align: center; }
+        .sello-negociable { background: #e74c3c; color: white; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .info-box { padding: 15px; margin-bottom: 15px; border-radius: 5px; font-size: 16px; font-weight: bold; }
+        .info-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .info-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .total-box { margin-top: 15px; padding: 15px; background: #e8f8f5; border: 1px solid var(--success); border-radius: 5px; font-size: 18px; font-weight: bold; text-align: right; }
+        .alert { padding: 10px; margin-bottom: 15px; border-radius: 5px; display: none; position: fixed; top: 20px; right: 20px; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb;}
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;}
+        .saldo-cero { color: var(--danger); font-weight: bold; }
+        .saldo-bajo { color: var(--warning); font-weight: bold; }
+        .saldo-ok { color: var(--success); font-weight: bold; }
+        .fila-editable:hover { background-color: #f0f8ff; cursor: pointer; }
+        @media print {
+            body { background: white; display: block; height: auto; }
+            .sidebar, .no-print, .main-content > .module:not(#module-6), #spinner-overlay { display: none !important; }
+            .main-content { padding: 0; overflow: visible; }
+            #module-6 { display: block !important; box-shadow: none; border: none; padding: 0; }
+            .print-header { display: block !important; text-align: center; margin-bottom: 20px; border-bottom: 2px solid black; padding-bottom: 10px; }
+            table { border: 1px solid black; }
+            th, td { border: 1px solid black; }
+            .info-box { border: 1px solid black; background: white !important; color: black !important; }
+        }
+        .print-header { display: none; }
+        @media (max-width: 768px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            .sidebar { width: 100%; flex-direction: row; overflow-x: auto; height: auto; padding-bottom: 0; }
+            .sidebar h2 { display: none; }
+            .sidebar button { border-bottom: 3px solid transparent; padding: 12px 15px; font-size: 13px; }
+            .sidebar button.active { border-left: none; border-bottom: 3px solid var(--success); }
+            .sidebar .backup-btns { flex-direction: row; padding: 5px 10px; background: transparent; margin-top: 0;}
+            .form-group { flex-direction: column; align-items: stretch; }
+            input, select, textarea { max-width: 100%; }
+            button.btn { width: 100%; margin-top: 5px; }
+        }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-    <!-- BLOQUEO POR FECHA DE EXPIRACIÓN / LICENCIA -->
-    <div id="overlay-vigencia" style="display:none; position:fixed; inset:0; background:rgba(11,19,28,0.96); z-index:99999; color:#F0F4F8; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:24px;">
-        <h2 style="color:#FF7E29; margin-bottom:10px;">⏳ Vigencia del Sistema Vencida</h2>
-        <p id="motivo-vigencia" style="max-width:520px; font-size:1rem; line-height:1.5; color:#B8C2CC;"></p>
-        <button type="button" onclick="window.location.href='index.html'" style="margin-top:16px; padding:11px 18px; border-radius:8px; border:none; background:#FF7E29; color:#0B131C; font-weight:700; cursor:pointer;">
-            Ir al Portal / Renovar
-        </button>
-    </div>
-
-    <div class="sidebar">
-        <h2>🍎 ÁguilaSoft PAE</h2>
-        <div id="pae-org-label" style="padding:10px 14px; font-size:12px; background:rgba(0,0,0,0.2); border-bottom:1px solid rgba(255,255,255,0.1);"></div>
-        <button onclick="showModule(0, this)" class="active">⚙️ Escuelas y Desembolsos</button>
-        <button onclick="showModule(1, this)">1. Catálogo y Menús</button>
-        <button onclick="showModule(2, this)">2. Presupuesto</button>
-        <button onclick="showModule(3, this)">3. Planificar y Pedir</button>
-        <button onclick="showModule(4, this)">4. Facturas / Cheques</button>
-        <button onclick="showModule(5, this)">5. Almacén y Comandas</button>
-        <button onclick="showModule(6, this)">6. Liquidación</button>
-        <button onclick="window.location.href='index.html'" style="margin-top:auto; background:rgba(0,0,0,0.25);">🏠 Volver al Portal</button>
+    <div id="spinner-overlay"><div class="spinner"></div><div class="spinner-text" id="spinner-text">Cargando...</div></div>
+    <div class="sidebar no-print">
+        <h2>🍎 PAE</h2>
+        <div id="aguilasoft-user-badge" class="no-print" style="background:#1a252f; padding:10px 14px; font-size:12px; border-bottom:1px solid #34495e; line-height:1.4;">
+            <div style="color:#2ecc71; font-weight:bold;">☁️ ÁguilaSoft Cloud</div>
+            <div id="aguilasoft-org-name" style="color:#ecf0f1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Verificando acceso...</div>
+            <div id="aguilasoft-user-email" style="color:#bdc3c7; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+        </div>
+        <button onclick="showModule(0)" class="active" id="btn-mod-0">⚙️ Escuelas y Desembolsos</button>
+        <button onclick="showModule(1)" id="btn-mod-1">1. Catálogo y Menús</button>
+        <button onclick="showModule(2)" id="btn-mod-2">2. Presupuesto</button>
+        <button onclick="showModule(3)" id="btn-mod-3">3. Planificar y Pedir</button>
+        <button onclick="showModule(4)" id="btn-mod-4">4. Facturas/Cheques</button>
+        <button onclick="showModule(5)" id="btn-mod-5">5. Almacén y Comandas</button>
+        <button onclick="showModule(6)" id="btn-mod-6">6. Liquidación</button>
+        <button onclick="showModule(7)" id="btn-mod-7">📊 Historial</button>
+        <div class="backup-btns">
+            <button onclick="exportarDB()" style="background: #e67e22;">💾 Respaldo</button>
+            <input type="file" id="fileInput" accept=".sqlite" style="display:none" onchange="importarDB(event)">
+            <button onclick="document.getElementById('fileInput').click()" style="background: #3498db;">📂 Cargar Respaldo</button>
+            <button onclick="window.location.href='index.html'" style="background: #34495e;">🏠 Portal</button>
+            <button onclick="cerrarSesionAguilaSoft()" style="background: #c0392b;">🚪 Cerrar Sesión</button>
+        </div>
     </div>
 
     <div class="main-content">
-        <div id="module-0" class="module active">
-            <h2>Escuelas y Desembolsos (PAE)</h2>
-            <div class="card">
-                <h3>Registrar Escuela</h3>
+        <div id="alertBox" class="alert no-print"></div>
+
+                  <div id="module-0" class="module active">
+            <h1>Configuración de Escuelas y Desembolsos</h1>
+            
+            <!-- CUADRO DE CATEGORÍAS -->
+            <div class="card" style="border-color: var(--warning); margin-bottom: 20px;">
+                <h3 style="color: var(--warning);">🏷️ Agregar Categoría de Menú</h3>
                 <div class="form-group">
-                    <input type="text" id="pae_esc_codigo" placeholder="Código (Ej: 15-01-001)">
-                    <input type="text" id="pae_esc_nombre" placeholder="Nombre de la escuela">
-                    <button class="btn" onclick="agregarEscuelaPAE()">+ Agregar</button>
+                    <input type="text" id="m0_cat_nombre" placeholder="Categoría (Ej: Postre)">
+                    <button class="btn btn-warning" onclick="agregarCategoria()">Agregar Categoría</button>
                 </div>
-                <table>
-                    <thead><tr><th>Código</th><th>Escuela</th></tr></thead>
-                    <tbody id="pae_tabla_escuelas"></tbody>
-                </table>
+                <ul id="lista-categorias" style="font-weight:bold; color:#2c3e50;"></ul>
+            </div>
+
+            <!-- CUADRO DE ESCUELAS Y DESEMBOLSOS -->
+            <div class="flex-row" style="display:flex; gap:20px; flex-wrap:wrap;">
+                <div class="flex-1 card" style="flex:1; min-width:300px;">
+                    <h3>🏫 Registrar Nueva Escuela</h3>
+                    <div class="form-group">
+                        <input type="text" id="m0_escuela_codigo" placeholder="Código (Ej: 15-01-001)">
+                        <input type="text" id="m0_escuela_nombre" placeholder="Nombre de la Escuela">
+                        <button class="btn" onclick="guardarEscuela()">+ Agregar Escuela</button>
+                    </div>
+                                        <!-- TABLA ESCUELAS -->
+                    <div class="table-container">
+                        <table id="tabla-escuelas">
+                            <thead><tr><th>Código</th><th>Nombre</th><th>Acciones</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="flex-1 card" style="flex:1; min-width:300px; border-color: var(--accent);">
+                    <h3 style="color: var(--accent);">💰 Crear Nuevo Desembolso</h3>
+                    <div class="form-group">
+                        <select id="m0_desembolso_escuela"></select>
+                        <input type="text" id="m0_desembolso_nombre" placeholder="Ej: Primer Desembolso 2025">
+                        <button class="btn btn-accent" onclick="guardarDesembolso()">+ Crear Desembolso</button>
+                    </div>
+                                       <!-- TABLA DESEMBOLSOS -->
+                    <div class="table-container">
+                        <table id="tabla-desembolsos">
+                            <thead><tr><th>Escuela</th><th>Desembolso</th><th>Acciones</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SELECTOR DE DESEMBOLSO ACTIVO -->
+            <div class="card" style="margin-top:20px; background: #e8f8f5; border-color: var(--success);">
+                <h3 style="color: var(--success);">🎯 Desembolso Activo</h3>
+                <p>Seleccione el desembolso con el que desea trabajar. Todos los módulos se filtrarán por este.</p>
+                <select id="global_desembolso_select" onchange="cambiarDesembolsoActivo()" style="font-size: 16px; padding: 10px; max-width: 100%;"></select>
             </div>
         </div>
 
-        <div id="module-1" class="module"><h2>1. Catálogo y Menús</h2><div class="card"><p>Administra productos, categorías y menús del desembolso activo.</p></div></div>
-        <div id="module-2" class="module"><h2>2. Presupuesto</h2><div class="card"><p>Registra transferencias y saldo disponible del desembolso.</p></div></div>
-        <div id="module-3" class="module"><h2>3. Planificar y Pedir</h2><div class="card"><p>Calcula pedidos diarios por cantidad de alumnos.</p></div></div>
-        <div id="module-4" class="module"><h2>4. Facturas y Cheques</h2><div class="card"><p>Registra facturas y cheques emitidos.</p></div></div>
-        <div id="module-5" class="module"><h2>5. Almacén y Comandas</h2><div class="card"><p>Controla ingresos y consumos en bodega.</p></div></div>
-        <div id="module-6" class="module"><h2>6. Liquidación</h2><div class="card"><p>Resumen financiero y reporte PRAFOR-04.</p></div></div>
+        <div id="module-1" class="module">
+            <h1>Módulo 1: Catálogo y Menús</h1>
+            <div style="margin-bottom: 20px;">
+                <button class="btn btn-magic" onclick="cargarMenusDepartamentales()">📥 Cargar 15 Menús Departamentales</button>
+                <button class="btn btn-magic-blue" onclick="cargarMenusNacionales()">🇬🇹 Cargar Menús Nacionales</button>
+            </div>
+            <div class="card" style="border-color: var(--accent);">
+                <h3 style="color: var(--accent);">📄 Importador Inteligente de Menús (Foto)</h3>
+                <div class="form-group"><input type="file" id="import_file" accept="image/*" onchange="procesarImportacion(event)"></div>
+                <div id="import_loading" style="display:none; color:orange; font-weight:bold;">⏳ Leyendo imagen con IA...</div>
+                <div id="import_area" style="display:none; margin-top:15px;">
+                    <label><strong>Texto detectado:</strong></label>
+                    <textarea id="import_texto" rows="6" style="width:100%; max-width:100%; margin-bottom:10px;"></textarea>
+                    <label><strong>Nombre del Menú:</strong></label>
+                    <input type="text" id="import_menu_nombre" placeholder="Ej: Menú Nacional 1" style="width:100%; max-width:100%; margin-bottom:10px;">
+                    <label><strong>Categoría:</strong></label>
+                    <select id="import_menu_cat" style="width:100%; max-width:100%; margin-bottom:10px;"></select>
+                    <button class="btn btn-accent" onclick="procesarTextoImportado()">💾 Procesar y Guardar Menú</button>
+                </div>
+            </div>
+            <div class="flex-row" style="display:flex; gap:20px; flex-wrap:wrap;">
+                <div class="flex-1 card" style="flex:1; min-width:300px;">
+                    <h3>1. Productos (Toca uno para editar su precio)</h3>
+                    <div class="form-group">
+                        <input type="text" id="m1_prod_nombre" placeholder="Producto">
+                        <input type="text" id="m1_prod_unidad" placeholder="Unidad">
+                        <input type="number" id="m1_prod_precio" placeholder="Precio (Q)" step="0.01">
+                        <select id="m1_prod_redondear"><option value="1">Redondear</option><option value="0">Fracción</option></select>
+                        <button class="btn" onclick="guardarProducto()">+ Guardar / Actualizar</button>
+                    </div>
+                    <div class="table-container"><table id="tabla-productos"><thead><tr><th>Producto</th><th>Unidad</th><th>Precio</th><th>Tipo</th></tr></thead><tbody></tbody></table></div>
+                </div>
+                <div class="flex-1 card" style="flex:1; min-width:300px; border-color: var(--blue);">
+                    <h3 style="color: var(--blue);">2. Armar Menú Manual</h3>
+                    <div class="form-group">
+                        <input type="text" id="m1_menu_nombre" placeholder="Nombre del Menú">
+                        <select id="m1_menu_cat"></select>
+                        <select id="m1_menu_prod"></select>
+                        <input type="number" id="m1_menu_cant" placeholder="Cant. x alumno" step="0.01">
+                        <button class="btn btn-blue" onclick="agregarIngredienteMenu()">+ Agregar</button>
+                    </div>
+                    <div class="table-container"><table id="tabla-armado-menu"><thead><tr><th>Menú</th><th>Cat.</th><th>Producto</th><th>Cant</th></tr></thead><tbody></tbody></table></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="module-2" class="module">
+            <h1>Módulo 2: Presupuesto</h1>
+            <div class="card" style="border-color: var(--success);">
+                <h3>Registrar Transferencia para el Desembolso Activo</h3>
+                <div class="form-group"><input type="number" id="m2_monto" placeholder="Monto (Q)"></div>
+                <div class="form-group">
+                    <label><strong>Documento (Foto/PDF):</strong></label>
+                    <input type="file" id="m2_archivo_transferencia" accept=".pdf, image/*" onchange="procesarArchivoPresupuesto(event)">
+                </div>
+                <button class="btn" onclick="guardarPresupuesto()">Guardar</button>
+            </div>
+            <h3 id="m2_display" style="color:var(--success);">Presupuesto: Q 0.00</h3>
+            <h3 id="m2_gastado" style="color:var(--danger);">Comprometido: Q 0.00</h3>
+            <div id="m2_doc_guardado" style="margin-top: 15px; padding: 10px; background: #e8f8f5; border-radius: 5px; display: none;">
+                <strong>✅ Documento guardado:</strong> <a href="#" id="m2_link_doc" target="_blank" style="color: blue;">Ver Documento</a>
+            </div>
+        </div>
+
+        <div id="module-3" class="module">
+            <h1>Módulo 3: Planificación y Pedidos</h1>
+            <div id="m3_alerta_presupuesto" class="info-box info-success" style="margin-bottom: 20px;">Calculando saldo...</div>
+            <div class="card" style="border-color: var(--warning);">
+                <h3 style="color: var(--warning);">🗓️ Paso 1: Seleccionar Menús para este Ciclo (40 días)</h3>
+                <p>Marque los menús que la OPF usará durante este desembolso.</p>
+                <div id="lista_menus_ciclo" style="max-height: 250px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; border-radius: 5px; background: white; margin-bottom: 10px;"></div>
+                <button class="btn btn-warning" onclick="guardarMenusCiclo()">Guardar Selección del Ciclo</button>
+            </div>
+            <div class="card" style="border-color: var(--blue);">
+                <h3 style="color: var(--blue);">🛒 Paso 2: Calcular Pedido del Día</h3>
+                <div class="form-group">
+                    <label><strong>Menú a preparar:</strong></label>
+                    <select id="m3_menu_select" style="max-width: 400px;"></select>
+                    <label><strong>Alumnos:</strong></label>
+                    <input type="number" id="m3_alumnos" value="100" min="1" style="width:120px;">
+                    <button class="btn btn-blue" onclick="calcularPedido()">Calcular Costo</button>
+                </div>
+            </div>
+            <div id="m3_resultados" style="display:none;">
+                <div class="table-container"><table id="tabla-pedido"><thead><tr><th>Cat.</th><th>Producto</th><th>Unidad</th><th>Exacta</th><th>Editable</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody></tbody></table></div>
+                <div class="total-box" id="m3_total_box">Total: Q 0.00</div>
+                <div id="m3_aviso_saldo" style="display:none; color: red; font-weight: bold; margin-top: 10px; font-size: 16px;">⚠️ ¡Cuidado! Este pedido excede el saldo disponible.</div>
+                <button class="btn" id="btn_guardar_pedido_m3" style="margin-top:15px; background:var(--accent);" onclick="guardarPedido()">💾 Guardar Pedido del Día</button>
+            </div>
+        </div>
+
+        <div id="module-4" class="module">
+            <h1>Módulo 4: Facturas y Cheques</h1>
+            <div id="m4_alerta_presupuesto" class="info-box info-success">Cargando saldo...</div>
+            <div class="card" style="border-color: var(--blue);">
+                <h3>Registrar Pago</h3>
+                <div class="form-group">
+                    <input type="text" id="m4_proveedor" placeholder="Proveedor">
+                    <input type="text" id="m4_factura" placeholder="Factura">
+                    <input type="number" id="m4_monto" placeholder="Monto (Q)" step="0.01">
+                    <input type="text" id="m4_cheque" placeholder="Cheque">
+                    <button class="btn btn-blue" onclick="guardarPago()">Emitir Cheque</button>
+                </div>
+            </div>
+            <div class="table-container"><table id="tabla-facturas"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th>Cheque</th><th>Monto</th><th>Estado</th></tr></thead><tbody></tbody></table></div>
+        </div>
+
+        <div id="module-5" class="module">
+            <h1>Módulo 5: Almacén y Comandas</h1>
+            <div class="flex-row" style="display:flex; gap:20px; flex-wrap:wrap;">
+                <div class="flex-1 card" style="flex:1; min-width:300px; border-color: var(--success);">
+                    <h3 style="color: var(--success);">📥 Ingreso a Bodega</h3>
+                    <p style="font-size:12px; color:gray;">Escriba el nombre del producto para buscarlo</p>
+                    <div class="form-group">
+                        <input type="text" id="m5_ing_prod" list="lista_productos" placeholder="Ej: Tomate...">
+                        <input type="number" id="m5_ing_cant" placeholder="Cantidad" step="0.01">
+                        <button class="btn" onclick="registrarIngreso()">Registrar</button>
+                    </div>
+                </div>
+                <div class="flex-1 card" style="flex:1; min-width:300px; border-color: var(--orange);">
+                    <h3 style="color: var(--orange);">🍳 Consumo (Cocina)</h3>
+                    <p style="font-size:12px; color:gray;">Escriba el nombre del producto para buscarlo</p>
+                    <div class="form-group">
+                        <input type="text" id="m5_con_prod" list="lista_productos" placeholder="Ej: Arroz...">
+                        <input type="number" id="m5_con_cant" placeholder="Cantidad" step="0.01">
+                        <select id="m5_con_area"><option value="primaria">Primaria</option><option value="preprimaria">Preprimaria</option></select>
+                        <button class="btn btn-orange" onclick="registrarConsumo()">Registrar</button>
+                    </div>
+                </div>
+            </div>
+            <datalist id="lista_productos"></datalist>
+            <div class="table-container"><table id="tabla-almacen"><thead><tr><th>Producto</th><th>Ingresos</th><th>Cons. Prim.</th><th>Cons. Pre.</th><th>Total Cons.</th><th>Saldo</th></tr></thead><tbody></tbody></table></div>
+        </div>
+
+        <div id="module-6" class="module">
+            <div class="print-header"><h2>REPORTE PRAFOR-04</h2><p>Fecha: <span id="fecha_impresion"></span></p></div>
+            <div class="no-print">
+                <h1>Módulo 6: Liquidación del Desembolso Activo</h1>
+                <div class="card" style="border-color: var(--primary);">
+                    <h3>📎 Subir Plantilla PRAFOR (Opcional)</h3>
+                    <input type="file" id="m6_plantilla" accept=".pdf,.doc,.docx,.xls,.xlsx" onchange="cargarPlantilla(event)">
+                    <div id="m6_plantilla_info" style="margin-top:10px; font-weight:bold; color:var(--success);"></div>
+                </div>
+                <button class="btn btn-accent" onclick="generarLiquidacion()" style="font-size:16px; padding:15px;">📊 Calcular Totales</button>
+                <button class="btn btn-blue" onclick="window.print()" style="font-size:16px; padding:15px; margin-left:10px;">🖨️ Imprimir</button>
+            </div>
+            <div id="m6_resultados" style="display:none; margin-top:20px;">
+                <h3>1. Resumen Financiero</h3>
+                <div class="table-container"><table><thead><tr><th>Concepto</th><th>Monto (Q)</th></tr></thead><tbody>
+                    <tr><td><strong>Transferencia</strong></td><td id="liq_transferido">Q 0.00</td></tr>
+                    <tr><td>Pedidos</td><td id="liq_pedidos">Q 0.00</td></tr>
+                    <tr><td>Facturas Pagadas</td><td id="liq_pagado">Q 0.00</td></tr>
+                    <tr><td><strong>Saldo</strong></td><td id="liq_saldo" style="font-weight:bold;">Q 0.00</td></tr>
+                </tbody></table></div>
+                <h3 style="margin-top:30px;">2. Historial de Facturas</h3>
+                <div class="table-container"><table id="tabla-liq-finanzas"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th>Cheque</th><th>Monto</th></tr></thead><tbody></tbody></table></div>
+                <h3 style="margin-top:30px;">3. Checklist PRAFOR-04</h3>
+                <div class="info-box" style="background:#fff; border: 1px solid #ccc; color: black;">
+                    <label><input type="checkbox"> 1. Recibo de transferencia</label><br>
+                    <label><input type="checkbox"> 2. Cotizaciones</label><br>
+                    <label><input type="checkbox"> 3. Facturas originales</label><br>
+                    <label><input type="checkbox"> 4. Fotocopia de cheques</label><br>
+                    <label><input type="checkbox"> 5. Planillas con firmas</label>
+                </div>
+                <div style="margin-top:40px; display:flex; justify-content:space-between; text-align:center;">
+                    <div><p>_______________</p><p>Maestro(a)</p></div>
+                    <div><p>_______________</p><p>Presidente OPF</p></div>
+                    <div><p>_______________</p><p>Técnico</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="module-7" class="module">
+            <h1>Módulo 7: Historial de Desembolsos</h1>
+            <p>Consulte el resumen de todos los desembolsos anteriores por escuela.</p>
+            <div class="card">
+                <div class="form-group">
+                    <label><strong>Seleccionar Escuela:</strong></label>
+                    <select id="m7_escuela_select" onchange="actualizarHistorial()"></select>
+                </div>
+            </div>
+            <div id="m7_tabla_historial" class="table-container"></div>
+            <div id="m7_detalle_historial" style="margin-top:20px;"></div>
+        </div>
+    </div>
+
+
+        <!-- PANTALLA DE BLOQUEO (Solo aparece si no hay licencia) -->
+    <div id="pantalla-bloqueo" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:10000; flex-direction:column; justify-content:center; align-items:center; color:white; text-align:center; padding:20px;">
+        <h1 style="color:#e74c3c; font-size: 40px; margin-bottom: 10px;">🔒 Sistema Bloqueado</h1>
+        <p style="font-size: 18px; max-width: 600px;">Tu período de prueba ha terminado o tu licencia mensual ha expirado. Para seguir usando el sistema, por favor contacta al administrador y realiza tu pago.</p>
+        <p style="font-weight: bold; margin-top: 20px;">WhatsApp: <a href="https://wa.me/502TUNUMERO" style="color:#3498db; text-decoration: none;">+502 TUNUMERO</a></p>
+        
+        <div style="margin-top: 30px; background: #2c3e50; padding: 20px; border-radius: 10px; width: 100%; max-width: 400px;">
+            <p style="margin-top:0;">Ingrese su Clave de Activación:</p>
+            <input type="text" id="input-licencia" placeholder="Ej: UEFLRS0yMDI2LTEyLTMx" style="width:100%; padding:10px; font-size:16px; margin-bottom:15px; text-align:center; border-radius:5px; border:none;">
+            <button onclick="activarLicencia()" style="width:100%; padding:12px; background:#27ae60; color:white; font-weight:bold; border:none; border-radius:5px; cursor:pointer; font-size:16px;">Desbloquear Sistema</button>
+            <p id="error-licencia" style="color:#e74c3c; display:none; margin-top:10px; font-weight:bold;">Clave inválida o expirada.</p>
+        </div>
     </div>
 
     <script>
-        const SUPABASE_URL = 'https://edkgnctjjxzvfzmighsw.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_SfSm5fvY5mJ_jPum_gp6yg_pQL3O9Hq';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        // ==========================================
+        // CONEXIÓN Y VALIDACIÓN DE VIGENCIA AGUILASOFT
+        // ==========================================
+        const AGUILASOFT_SUPABASE_URL = 'https://zswdmbxevxfsyicqomdr.supabase.co';
+        const AGUILASOFT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpzd2RtYnhldnhmc3lpY3FvbWRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NTM2MTMsImV4cCI6MjA5MjEyOTYxM30.0W12H-zC365-U5c_N4x_Q7K0c8k0X5Z0X0X0X0X0X0';
+        const supabaseAguila = window.supabase.createClient(AGUILASOFT_SUPABASE_URL, AGUILASOFT_SUPABASE_KEY);
+        let aguilaOrgId = 'default';
 
-        function fechaHoyISO() { return new Date().toISOString().slice(0, 10); }
-        function estaVigentePorFecha(licenciaExpira, activo = true) {
-            if (activo === false) return false;
-            if (!licenciaExpira) return true;
-            return fechaHoyISO() <= String(licenciaExpira).slice(0, 10);
+        function mostrarBloqueoAguilaSoft(titulo, mensaje) {
+            const bloqueo = document.getElementById('pantalla-bloqueo');
+            if (!bloqueo) return;
+            bloqueo.innerHTML = `
+                <h1 style="color:#e74c3c; font-size: 36px; margin-bottom: 10px;">🔒 ${titulo}</h1>
+                <p style="font-size: 18px; max-width: 600px; line-height: 1.5;">${mensaje}</p>
+                <div style="margin-top: 25px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+                    <button onclick="window.location.href='index.html'" style="padding:12px 24px; background:#2980b9; color:white; font-weight:bold; border:none; border-radius:6px; cursor:pointer; font-size:15px;">🏠 Ir al Inicio de Sesión</button>
+                    <button onclick="cerrarSesionAguilaSoft()" style="padding:12px 24px; background:#c0392b; color:white; font-weight:bold; border:none; border-radius:6px; cursor:pointer; font-size:15px;">🚪 Cerrar Sesión</button>
+                </div>
+            `;
+            bloqueo.style.display = 'flex';
         }
 
-        async function validarVigenciaOrganizacion(sesionLocal) {
-            if (!sesionLocal) return { valida: false, motivo: 'Sin sesión activa. Inicia sesión desde el portal.' };
-            if (sesionLocal.rol === 'super_admin') return { valida: true, sesion: sesionLocal };
+        async function cerrarSesionAguilaSoft() {
+            try { await supabaseAguila.auth.signOut(); } catch (e) {}
+            sessionStorage.removeItem('aguilasoft_sesion');
+            window.location.href = 'index.html';
+        }
 
-            let activa = sesionLocal.org_activa !== false;
-            let expira = sesionLocal.licencia_expira || null;
-
-            if (navigator.onLine && sesionLocal.organizacion_id) {
-                const { data: org, error } = await supabaseClient
-                    .from('organizaciones')
-                    .select('activo, licencia_expira, nombre')
-                    .eq('id', sesionLocal.organizacion_id)
-                    .maybeSingle();
-
-                if (!error && org) {
-                    activa = org.activo !== false;
-                    expira = org.licencia_expira;
-                    sesionLocal.org_activa = activa;
-                    sesionLocal.licencia_expira = expira;
-                    sesionLocal.organizacion_nombre = org.nombre || sesionLocal.organizacion_nombre;
-                    localStorage.setItem('aguilasoft_sesion', JSON.stringify(sesionLocal));
+        async function validarAccesoAguilaSoft() {
+            try {
+                const { data: { session } } = await supabaseAguila.auth.getSession();
+                if (!session || !session.user) {
+                    window.location.href = 'index.html';
+                    return false;
                 }
-            }
 
-            if (!activa) return { valida: false, motivo: 'La cuenta de la institución está suspendida por falta de pago.' };
-            if (!estaVigentePorFecha(expira, activa)) {
-                return { valida: false, motivo: `El período contratado venció el ${String(expira).slice(0, 10)}. Renueva la renta para continuar.` };
+                const { data: perfil, error: errPerfil } = await supabaseAguila
+                    .from('perfiles_usuarios')
+                    .select('*, organizaciones(*)')
+                    .eq('id', session.user.id)
+                    .single();
+
+                if (errPerfil || !perfil || perfil.activo === false) {
+                    mostrarBloqueoAguilaSoft('Acceso Denegado', 'Tu usuario no tiene un perfil activo asignado en ÁguilaSoft.');
+                    return false;
+                }
+
+                const esSuperAdmin = perfil.rol === 'super_admin';
+                const sistemas = Array.isArray(perfil.sistemas_permitidos) ? perfil.sistemas_permitidos : [];
+
+                if (!esSuperAdmin && !sistemas.includes('pae')) {
+                    mostrarBloqueoAguilaSoft('Módulo No Contratado', 'Tu cuenta no tiene permiso para acceder al Sistema PAE.');
+                    return false;
+                }
+
+                if (!esSuperAdmin) {
+                    const org = perfil.organizaciones;
+                    if (!org || org.activo === false) {
+                        mostrarBloqueoAguilaSoft('Cuenta Suspendida', 'La suscripción de tu escuela u organización se encuentra inactiva. Contacta al administrador.');
+                        return false;
+                    }
+                    if (org.fecha_vencimiento) {
+                        const hoy = new Date();
+                        hoy.setHours(0, 0, 0, 0);
+                        const vence = new Date(org.fecha_vencimiento + 'T23:59:59');
+                        if (hoy > vence) {
+                            mostrarBloqueoAguilaSoft('Suscripción Vencida', 'La renta de tu sistema PAE venció el ' + org.fecha_vencimiento + '. Por favor renueva tu mensualidad para continuar.');
+                            return false;
+                        }
+                    }
+                }
+
+                aguilaOrgId = perfil.organizacion_id || 'super_admin';
+                const orgLabel = document.getElementById('aguilasoft-org-name');
+                const emailLabel = document.getElementById('aguilasoft-user-email');
+                if (orgLabel) orgLabel.innerText = esSuperAdmin ? 'Modo Super Admin' : (perfil.organizaciones?.nombre || 'Escuela Activa');
+                if (emailLabel) emailLabel.innerText = perfil.email || session.user.email;
+
+                return true;
+            } catch (e) {
+                console.error('Error validando sesión ÁguilaSoft:', e);
+                window.location.href = 'index.html';
+                return false;
             }
-            return { valida: true, sesion: sesionLocal };
+        }
+        let db, SQL;
+        let archivoPresupuestoBase64 = null;
+        let desembolsoActivoId = null;
+         let idb; // Variable global para guardar la conexión
+
+        function mostrarSpinner(texto = "Cargando...") { document.getElementById('spinner-text').innerText = texto; document.getElementById('spinner-overlay').style.display = 'flex'; }
+        function ocultarSpinner() { document.getElementById('spinner-overlay').style.display = 'none'; }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const autorizado = await validarAccesoAguilaSoft();
+            if (!autorizado) return;
+            initSqlJs({ locateFile: file => `https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/${file}` }).then(function(sqlModule){
+                SQL = sqlModule;
+                cargarDesdeIndexedDB();
+            });
+        });
+
+               function cargarDesdeIndexedDB() {
+            const dbName = aguilaOrgId === 'super_admin' ? "PAE_MultiEscuela" : `PAE_MultiEscuela_${aguilaOrgId}`;
+            const request = indexedDB.open(dbName, 2); 
+            request.onupgradeneeded = e => { if(!e.target.result.objectStoreNames.contains("db_store")) e.target.result.createObjectStore("db_store"); };
+            request.onsuccess = e => {
+                idb = e.target.result; // GUARDAMOS LA CONEXIÓN AQUÍ
+                const getReq = idb.transaction("db_store", "readonly").objectStore("db_store").get("db_file");
+                getReq.onsuccess = () => {
+                    if (getReq.result) db = new SQL.Database(new Uint8Array(getReq.result));
+                    else { db = new SQL.Database(); crearTablas(); }
+                    actualizarUI();
+                    ocultarSpinner();
+                };
+            };
         }
 
-        let sesionPAE = null;
-        let escuelasPAE = [];
 
-        function showModule(num, btn) {
+        function guardarEnIndexedDB() {
+            if (!idb) return; // Si no está conectada, no hace nada
+            const data = db.export();
+            idb.transaction("db_store", "readwrite").objectStore("db_store").put(Array.from(data), "db_file");
+        }
+
+        function crearTablas() {
+            db.run(`
+                CREATE TABLE IF NOT EXISTS escuelas (id INTEGER PRIMARY KEY AUTOINCREMENT, codigo TEXT UNIQUE, nombre TEXT);
+                CREATE TABLE IF NOT EXISTS desembolsos (id INTEGER PRIMARY KEY AUTOINCREMENT, escuela_id INTEGER, nombre TEXT, FOREIGN KEY(escuela_id) REFERENCES escuelas(id));
+                CREATE TABLE IF NOT EXISTS categorias (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT UNIQUE);
+                CREATE TABLE IF NOT EXISTS productos (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT UNIQUE, unidad TEXT, precio REAL, redondear INTEGER DEFAULT 1);
+                CREATE TABLE IF NOT EXISTS recetas (id INTEGER PRIMARY KEY AUTOINCREMENT, menu TEXT, categoria TEXT, producto TEXT, cant_alumno REAL);
+                CREATE TABLE IF NOT EXISTS presupuesto (id INTEGER PRIMARY KEY, desembolso_id INTEGER, monto REAL, documento TEXT);
+                CREATE TABLE IF NOT EXISTS pedidos (id INTEGER PRIMARY KEY AUTOINCREMENT, desembolso_id INTEGER, fecha TEXT, menu TEXT, alumnos INTEGER, total REAL);
+                CREATE TABLE IF NOT EXISTS pedidos_detalle (id INTEGER PRIMARY KEY AUTOINCREMENT, pedido_id INTEGER, producto TEXT, cantidad REAL, precio_unitario REAL, subtotal REAL);
+                CREATE TABLE IF NOT EXISTS finanzas (id INTEGER PRIMARY KEY AUTOINCREMENT, desembolso_id INTEGER, fecha TEXT, proveedor TEXT, factura TEXT, monto REAL, cheque TEXT);
+                CREATE TABLE IF NOT EXISTS almacen (id INTEGER PRIMARY KEY AUTOINCREMENT, desembolso_id INTEGER, fecha TEXT, producto TEXT, tipo TEXT, cantidad REAL, area TEXT);
+                CREATE TABLE IF NOT EXISTS menus_ciclo (id INTEGER PRIMARY KEY AUTOINCREMENT, desembolso_id INTEGER, nombre_menu TEXT, UNIQUE(desembolso_id, nombre_menu));
+            `);
+            db.run(`INSERT OR IGNORE INTO categorias (nombre) VALUES ('Sólido'), ('Bebida'), ('Complemento')`);
+            guardarEnIndexedDB();
+        }
+
+        function showModule(num) {
             document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
             document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
             document.getElementById('module-' + num).classList.add('active');
-            if (btn) btn.classList.add('active');
+            document.getElementById('btn-mod-' + num).classList.add('active');
+            if(db) {
+                mostrarSpinner("Cargando módulo...");
+                setTimeout(() => { try { actualizarUI(); } catch (error) { console.error(error); } finally { ocultarSpinner(); } }, 100);
+            }
         }
 
-        function agregarEscuelaPAE() {
-            const codigo = document.getElementById('pae_esc_codigo').value.trim();
-            const nombre = document.getElementById('pae_esc_nombre').value.trim();
-            if (!codigo || !nombre) return alert('Completa código y nombre');
-            escuelasPAE.push({ codigo, nombre });
-            localStorage.setItem(`aguilasoft_pae_esc_${sesionPAE.organizacion_id || 1}`, JSON.stringify(escuelasPAE));
-            document.getElementById('pae_esc_codigo').value = '';
-            document.getElementById('pae_esc_nombre').value = '';
-            renderEscuelasPAE();
+        function mostrarAlerta(msg, tipo = 'success') {
+            const box = document.getElementById('alertBox'); box.className = `alert alert-${tipo}`; box.innerText = msg; box.style.display = 'block'; setTimeout(() => box.style.display = 'none', 4000);
         }
 
-        function renderEscuelasPAE() {
-            document.getElementById('pae_tabla_escuelas').innerHTML = escuelasPAE.map(e =>
-                `<tr><td>${e.codigo}</td><td>${e.nombre}</td></tr>`
-            ).join('');
+        function cambiarDesembolsoActivo() {
+            const select = document.getElementById('global_desembolso_select');
+            desembolsoActivoId = parseInt(select.value);
+            if(isNaN(desembolsoActivoId)) desembolsoActivoId = null;
+            guardarEnIndexedDB();
+            actualizarUI();
+            mostrarAlerta("Desembolso activo cambiado");
         }
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            const raw = localStorage.getItem('aguilasoft_sesion');
-            sesionPAE = raw ? JSON.parse(raw) : null;
-
-            if (!sesionPAE) {
-                window.location.href = 'index.html';
+        function guardarEscuela() {
+            if(!db) {
+                alert("La base de datos aún no ha cargado. Por favor, espere unos segundos y vuelva a intentar.");
                 return;
             }
-
-            const permitidos = sesionPAE.sistemas || [];
-            if (sesionPAE.rol !== 'super_admin' && !permitidos.includes('pae')) {
-                alert('Tu usuario no tiene acceso al Sistema PAE.');
-                window.location.href = 'index.html';
-                return;
+            const codigo = document.getElementById('m0_escuela_codigo').value.trim();
+            const nombre = document.getElementById('m0_escuela_nombre').value.trim();
+            if(!codigo || !nombre) return mostrarAlerta("Llene todos los campos", "danger");
+            try {
+                db.run(`INSERT INTO escuelas (codigo, nombre) VALUES (?, ?)`, [codigo, nombre]);
+                guardarEnIndexedDB(); 
+                document.getElementById('m0_escuela_codigo').value = ''; 
+                document.getElementById('m0_escuela_nombre').value = '';
+                mostrarAlerta("Escuela registrada exitosamente");
+                actualizarUI();
+            } catch(e) { 
+                if(e.message && e.message.includes("UNIQUE constraint failed")) mostrarAlerta("Error: El código ya existe.", "danger");
+                else mostrarAlerta("Error al guardar: " + e.message, "danger");
             }
+        }
 
-            document.getElementById('pae-org-label').innerHTML =
-                `<strong>${sesionPAE.organizacion_nombre}</strong><br>Expira: ${sesionPAE.licencia_expira ? String(sesionPAE.licencia_expira).slice(0, 10) : 'Sin vencimiento'}`;
+        function guardarDesembolso() {
+            if(!db) return;
+            const escuelaId = document.getElementById('m0_desembolso_escuela').value;
+            const nombre = document.getElementById('m0_desembolso_nombre').value.trim();
+            if(!escuelaId || !nombre) return mostrarAlerta("Seleccione escuela y nombre", "danger");
+            db.run(`INSERT INTO desembolsos (escuela_id, nombre) VALUES (?, ?)`, [escuelaId, nombre]);
+            guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Desembolso creado");
+            document.getElementById('m0_desembolso_nombre').value = '';
+        }
 
-            const vig = await validarVigenciaOrganizacion(sesionPAE);
-            if (!vig.valida) {
-                document.getElementById('motivo-vigencia').textContent = vig.motivo;
-                document.getElementById('overlay-vigencia').style.display = 'flex';
-                return;
+        function cargarMenusNacionales() {
+            if(!confirm("Esto cargará menús nacionales base. ¿Continuar?")) return;
+            mostrarSpinner("Cargando...");
+            setTimeout(() => {
+                try {
+                    const menus = [ { nombre: "Nacional 1: Arroz con Pollo", ing: [ { cat: "Bebida", prod: "Jamaica", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 1, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Arroz", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Pollo", cant: 4/40, uni: "Libras", red: 0 } ] } ];
+                    menus.forEach(m => m.ing.forEach(i => { try { db.run(`INSERT OR IGNORE INTO productos (nombre, unidad, precio, redondear) VALUES (?, ?, 0, ?)`, [i.prod, i.uni, i.red]); } catch(e){} db.run(`INSERT INTO recetas (menu, categoria, producto, cant_alumno) VALUES (?, ?, ?, ?)`, [m.nombre, i.cat, i.prod, i.cant]); }));
+                    guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Menús Nacionales cargados.");
+                } catch (e) { mostrarAlerta("Error", "danger"); } finally { ocultarSpinner(); }
+            }, 100);
+        }
+
+               function cargarMenusDepartamentales() {
+            if(!confirm("Esto borrará menús actuales y cargará los 15 oficiales. ¿Continuar?")) return;
+            mostrarSpinner("Cargando los 15 menús...");
+            setTimeout(() => {
+                try {
+                    // Iniciamos transacción para que sea rápido y seguro
+                    db.run("BEGIN TRANSACTION;");
+                    db.run("DELETE FROM recetas");
+                    
+                    const menus = [
+                        { nombre: "Menú 1: Refresco piña, Tamalito, Sandía", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Sandía", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Maíz en grano", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Frijol negro", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Repollo", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 2: Refresco jamaica, Tostada, Melón", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Melón", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Frijol negro", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 3: Refresco jamaica-piña, Huevos, Banano", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Piña", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Frijol negro", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Queso fresco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 4: Refresco tamarindo, Tostada salpicón, Banano", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de cerdo", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Carne vegetal", cant: 1/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Limón", cant: 5/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 5: Caliente manzana, Tamalito chipilín, Cóctel frutas", ing: [ { cat: "Bebida", prod: "Manzana criolla", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Sandía", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Piña", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Melón", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Banano", cant: 7/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Maíz en grano", cant: 3.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chipilín", cant: 2/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 6: Refresco piña, Chao mein pollo, Banano", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Fideos chao mein", cant: 8/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Apio", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 7: Horchata manía, Hilachas res, Piña", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Manías", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Pan francés", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Papa", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 8: Arroz chocolate, Tortilla huevo, Papaya", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Chocolate", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 55/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tortillas de maíz", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebollín", cant: 2/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 9: Avena, Caldo res, Piña", ing: [ { cat: "Bebida", prod: "Avena en hojuelas", cant: 1.5/40, uni: "Paquetes", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aguacate", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 10: Horchata, Tortilla pollo, Melón", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Melón", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tortillas de maíz", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Repollo", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 11: Refresco melón, Pulique pollo, Banano", ing: [ { cat: "Bebida", prod: "Melón", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 5.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Harina de maíz", cant: 0.25/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Güisquil", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 12: Refresco jamaica, Arroz frito pollo, Papaya", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 4.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Apio", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 13: Refresco tamarindo, Enchilada remolacha, Banano", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res molida", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Carne vegetal", cant: 1/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 8/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Queso fresco", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.25/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Remolacha", cant: 14/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.25/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 14: Caliente piña, Sofrito pollo, Papaya", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.75/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 15: Refresco tamarindo, Pepián pollo, Piña", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Pan pirujo", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Güisquil", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pepitoria", cant: 2/40, uni: "Onzas", red: 0 }, { cat: "Sólido", prod: "Ajonjolí", cant: 2/40, uni: "Onzas", red: 0 }, { cat: "Sólido", prod: "Chile guaque", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pasa", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.25/40, uni: "Tazas", red: 0 } ]}
+                    ];
+
+                    const stmtProd = db.prepare(`INSERT OR IGNORE INTO productos (nombre, unidad, precio, redondear) VALUES (?, ?, 0, ?)`);
+                    const stmtRec = db.prepare(`INSERT INTO recetas (menu, categoria, producto, cant_alumno) VALUES (?, ?, ?, ?)`);
+
+                    menus.forEach(m => {
+                        m.ing.forEach(i => {
+                            stmtProd.run([i.prod, i.uni, i.red]);
+                            stmtRec.run([m.nombre, i.cat, i.prod, i.cant]);
+                        });
+                    });
+
+                    stmtProd.free();
+                    stmtRec.free();
+                    
+                    db.run("COMMIT;");
+                    
+                    guardarEnIndexedDB(); 
+                    actualizarUI(); 
+                    mostrarAlerta("Los 15 Menús cargados correctamente.");
+                } catch (e) { 
+                    db.run("ROLLBACK;");
+                    console.error(e);
+                    mostrarAlerta("Error al cargar menús: " + e.message, "danger"); 
+                } finally { 
+                    ocultarSpinner(); 
+                }
+            }, 100);
+        }        function cargarMenusDepartamentales() {
+            if(!confirm("Esto borrará menús actuales y cargará los 15 oficiales. ¿Continuar?")) return;
+            mostrarSpinner("Cargando los 15 menús...");
+            setTimeout(() => {
+                try {
+                    // Iniciamos transacción para que sea rápido y seguro
+                    db.run("BEGIN TRANSACTION;");
+                    db.run("DELETE FROM recetas");
+                    
+                    const menus = [
+                        { nombre: "Menú 1: Refresco piña, Tamalito, Sandía", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Sandía", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Maíz en grano", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Frijol negro", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Repollo", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 2: Refresco jamaica, Tostada, Melón", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Melón", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Frijol negro", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 3: Refresco jamaica-piña, Huevos, Banano", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Piña", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Frijol negro", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Queso fresco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 4: Refresco tamarindo, Tostada salpicón, Banano", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de cerdo", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Carne vegetal", cant: 1/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Limón", cant: 5/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 5: Caliente manzana, Tamalito chipilín, Cóctel frutas", ing: [ { cat: "Bebida", prod: "Manzana criolla", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Sandía", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Piña", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Melón", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Banano", cant: 7/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Maíz en grano", cant: 3.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chipilín", cant: 2/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 6: Refresco piña, Chao mein pollo, Banano", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Fideos chao mein", cant: 8/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Apio", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 7: Horchata manía, Hilachas res, Piña", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Manías", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Pan francés", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Papa", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 8: Arroz chocolate, Tortilla huevo, Papaya", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Chocolate", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 55/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tortillas de maíz", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebollín", cant: 2/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 9: Avena, Caldo res, Piña", ing: [ { cat: "Bebida", prod: "Avena en hojuelas", cant: 1.5/40, uni: "Paquetes", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aguacate", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 10: Horchata, Tortilla pollo, Melón", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Melón", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tortillas de maíz", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Repollo", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 11: Refresco melón, Pulique pollo, Banano", ing: [ { cat: "Bebida", prod: "Melón", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 5.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Harina de maíz", cant: 0.25/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Güisquil", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 12: Refresco jamaica, Arroz frito pollo, Papaya", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 4.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Apio", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 13: Refresco tamarindo, Enchilada remolacha, Banano", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res molida", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Carne vegetal", cant: 1/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 8/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Queso fresco", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.25/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Remolacha", cant: 14/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.25/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 14: Caliente piña, Sofrito pollo, Papaya", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.75/40, uni: "Tazas", red: 0 } ]},
+                        { nombre: "Menú 15: Refresco tamarindo, Pepián pollo, Piña", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Pan pirujo", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Güisquil", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pepitoria", cant: 2/40, uni: "Onzas", red: 0 }, { cat: "Sólido", prod: "Ajonjolí", cant: 2/40, uni: "Onzas", red: 0 }, { cat: "Sólido", prod: "Chile guaque", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pasa", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.25/40, uni: "Tazas", red: 0 } ]}
+                    ];
+
+                    const stmtProd = db.prepare(`INSERT OR IGNORE INTO productos (nombre, unidad, precio, redondear) VALUES (?, ?, 0, ?)`);
+                    const stmtRec = db.prepare(`INSERT INTO recetas (menu, categoria, producto, cant_alumno) VALUES (?, ?, ?, ?)`);
+
+                    menus.forEach(m => {
+                        m.ing.forEach(i => {
+                            stmtProd.run([i.prod, i.uni, i.red]);
+                            stmtRec.run([m.nombre, i.cat, i.prod, i.cant]);
+                        });
+                    });
+
+                    stmtProd.free();
+                    stmtRec.free();
+                    
+                    db.run("COMMIT;");
+                    
+                    guardarEnIndexedDB(); 
+                    actualizarUI(); 
+                    mostrarAlerta("Los 15 Menús cargados correctamente.");
+                } catch (e) { 
+                    db.run("ROLLBACK;");
+                    console.error(e);
+                    mostrarAlerta("Error al cargar menús: " + e.message, "danger"); 
+                } finally { 
+                    ocultarSpinner(); 
+                }
+            }, 100);
+        }
+
+        function agregarCategoria() { const cat = document.getElementById('m0_cat_nombre').value.trim(); if(!cat) return; try { db.run(`INSERT INTO categorias (nombre) VALUES (?)`, [cat]); guardarEnIndexedDB(); document.getElementById('m0_cat_nombre').value = ''; actualizarUI(); mostrarAlerta("Agregada"); } catch(e) { mostrarAlerta("Ya existe", "danger"); } }
+        function guardarProducto() { const nom = document.getElementById('m1_prod_nombre').value.trim(); const uni = document.getElementById('m1_prod_unidad').value.trim(); const pre = parseFloat(document.getElementById('m1_prod_precio').value); const redondear = parseInt(document.getElementById('m1_prod_redondear').value); if(!nom || !uni || isNaN(pre)) return mostrarAlerta("Llene campos", "danger"); try { db.run(`INSERT OR REPLACE INTO productos (nombre, unidad, precio, redondear) VALUES (?, ?, ?, ?)`, [nom, uni, pre, redondear]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Guardado"); document.getElementById('m1_prod_nombre').value = ''; document.getElementById('m1_prod_unidad').value = ''; document.getElementById('m1_prod_precio').value = ''; } catch(e) { mostrarAlerta("Error", "danger"); } }
+        function editarProducto(nombre, unidad, precio, redondear) { document.getElementById('m1_prod_nombre').value = nombre; document.getElementById('m1_prod_unidad').value = unidad; document.getElementById('m1_prod_precio').value = precio; document.getElementById('m1_prod_redondear').value = redondear; document.getElementById('m1_prod_precio').focus(); mostrarAlerta("Escriba el nuevo precio y presione el botón +"); }
+        function agregarIngredienteMenu() { const menu = document.getElementById('m1_menu_nombre').value.trim(), cat = document.getElementById('m1_menu_cat').value, prod = document.getElementById('m1_menu_prod').value, cant = parseFloat(document.getElementById('m1_menu_cant').value); if(!menu || !cat || !prod || isNaN(cant)) return mostrarAlerta("Llene campos", "danger"); db.run(`INSERT INTO recetas (menu, categoria, producto, cant_alumno) VALUES (?, ?, ?, ?)`, [menu, cat, prod, cant]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Agregado"); }
+        function guardarMenusCiclo() { if(!db) return; const checkboxes = document.querySelectorAll('.chk-ciclo:checked'); if(checkboxes.length === 0) return mostrarAlerta("Debe seleccionar al menos un menú", "danger"); try { db.run(`DELETE FROM menus_ciclo WHERE desembolso_id = ?`, [desembolsoActivoId]); checkboxes.forEach(chk => { db.run(`INSERT INTO menus_ciclo (desembolso_id, nombre_menu) VALUES (?, ?)`, [desembolsoActivoId, chk.value]); }); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta(`Se han guardado ${checkboxes.length} menús.`); } catch(e) { mostrarAlerta("Error al guardar selección", "danger"); } }
+        function procesarArchivoPresupuesto(event) { const file = event.target.files[0]; if (!file) return; if (file.size > 3 * 1024 * 1024) { mostrarAlerta("Max 3MB", "danger"); event.target.value = ''; return; } const reader = new FileReader(); reader.onload = function(e) { archivoPresupuestoBase64 = e.target.result; mostrarAlerta("Cargado."); }; reader.readAsDataURL(file); }
+        function guardarPresupuesto() { if(!desembolsoActivoId) return mostrarAlerta("Seleccione un desembolso activo primero", "danger"); const monto = parseFloat(document.getElementById('m2_monto').value); if(isNaN(monto)) return mostrarAlerta("Monto inválido", "danger"); if (!archivoPresupuestoBase64) { const resDoc = db.exec(`SELECT documento FROM presupuesto WHERE desembolso_id = ${desembolsoActivoId}`); if (resDoc.length > 0 && resDoc[0].values[0][0]) archivoPresupuestoBase64 = resDoc[0].values[0][0]; } db.run(`INSERT OR REPLACE INTO presupuesto (id, desembolso_id, monto, documento) VALUES (1, ?, ?, ?)`, [desembolsoActivoId, monto, archivoPresupuestoBase64]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Guardado"); document.getElementById('m2_archivo_transferencia').value = ''; archivoPresupuestoBase64 = null; }
+        function calcularPedido() { if(!desembolsoActivoId) return mostrarAlerta("Seleccione un desembolso activo", "danger"); const menu = document.getElementById('m3_menu_select').value, alumnos = parseInt(document.getElementById('m3_alumnos').value); if(!menu || isNaN(alumnos) || alumnos <= 0) return mostrarAlerta("Datos inválidos", "danger"); const res = db.exec(`SELECT r.categoria, r.producto, r.cant_alumno, p.precio, p.unidad, p.redondear FROM recetas r JOIN productos p ON r.producto = p.nombre WHERE r.menu = '${menu}'`); if(res.length === 0) return mostrarAlerta("Menú vacío", "danger"); const tbody = document.querySelector('#tabla-pedido tbody'); tbody.innerHTML = ''; let totalPedido = 0; res[0].values.forEach((row, index) => { let cat = row[0], producto = row[1], cantAlumno = row[2], precio = row[3], unidad = row[4], redondear = row[5]; let cantExacta = alumnos * cantAlumno; let cantSugerida = (redondear === 1) ? Math.ceil(cantExacta) : parseFloat(cantExacta.toFixed(2)); let subtotal = cantSugerida * precio; totalPedido += subtotal; tbody.innerHTML += `<tr><td>${cat}</td><td>${producto}</td><td>${unidad}</td><td>${cantExacta.toFixed(2)}</td><td><input type="number" class="input-cantidad" id="qty_${index}" value="${cantSugerida}" step="0.01" data-precio="${precio}" data-producto="${producto}" onchange="recalcularFila(this)"></td><td>Q ${precio.toFixed(2)}</td><td id="subtotal_${index}">Q ${subtotal.toFixed(2)}</td></tr>`; }); document.getElementById('m3_total_box').innerText = `Total del Pedido: Q ${totalPedido.toFixed(2)}`; document.getElementById('m3_resultados').style.display = 'block'; evaluarSaldoPedido(totalPedido); }
+        function recalcularFila(input) { let cant = parseFloat(input.value) || 0, precio = parseFloat(input.getAttribute('data-precio')), index = input.id.split('_')[1]; document.getElementById(`subtotal_${index}`).innerText = `Q ${(cant * precio).toFixed(2)}`; recalcularTotalGeneral(); }
+        function recalcularTotalGeneral() { let total = 0; document.querySelectorAll('.input-cantidad').forEach(input => { total += ((parseFloat(input.value) || 0) * parseFloat(input.getAttribute('data-precio'))); }); document.getElementById('m3_total_box').innerText = `Total: Q ${total.toFixed(2)}`; evaluarSaldoPedido(total); }
+        function evaluarSaldoPedido(totalPedido) { if(!desembolsoActivoId) return; const resPres = db.exec(`SELECT monto FROM presupuesto WHERE desembolso_id = ${desembolsoActivoId}`); let presupuesto = resPres.length > 0 ? resPres[0].values[0][0] : 0; const resGastado = db.exec(`SELECT SUM(total) FROM pedidos WHERE desembolso_id = ${desembolsoActivoId}`); let gastado = (resGastado[0].values[0][0]) ? resGastado[0].values[0][0] : 0; let disponible = presupuesto - gastado; let aviso = document.getElementById('m3_aviso_saldo'); let totalBox = document.getElementById('m3_total_box'); if(totalPedido > disponible) { totalBox.style.background = "#f8d7da"; totalBox.style.borderColor = "#e74c3c"; totalBox.style.color = "#721c24"; aviso.style.display = 'block'; } else { totalBox.style.background = "#e8f8f5"; totalBox.style.borderColor = "#27ae60"; totalBox.style.color = "#2c3e50"; aviso.style.display = 'none'; } }
+        function guardarPedido() { if(!desembolsoActivoId) return mostrarAlerta("Seleccione un desembolso activo", "danger"); let totalFinal = 0; let detalles = []; document.querySelectorAll('.input-cantidad').forEach(input => { let cant = parseFloat(input.value) || 0, precio = parseFloat(input.getAttribute('data-precio')), producto = input.getAttribute('data-producto'); detalles.push({ producto, cantidad: cant, precio, subtotal: cant * precio }); totalFinal += (cant * precio); }); const resPres = db.exec(`SELECT monto FROM presupuesto WHERE desembolso_id = ${desembolsoActivoId}`); let presupuesto = resPres.length > 0 ? resPres[0].values[0][0] : 0; const resGastado = db.exec(`SELECT SUM(total) FROM pedidos WHERE desembolso_id = ${desembolsoActivoId}`); let gastado = (resGastado[0].values[0][0]) ? resGastado[0].values[0][0] : 0; if ((gastado + totalFinal) > presupuesto) return mostrarAlerta(`¡ALERTA! Excede saldo`, "danger"); const fecha = new Date().toISOString().split('T')[0]; db.run(`INSERT INTO pedidos (desembolso_id, fecha, menu, alumnos, total) VALUES (?, ?, ?, ?, ?)`, [desembolsoActivoId, fecha, document.getElementById('m3_menu_select').value, document.getElementById('m3_alumnos').value, totalFinal]); const pedidoId = db.exec(`SELECT last_insert_rowid()`)[0].values[0][0]; detalles.forEach(d => { db.run(`INSERT INTO pedidos_detalle (pedido_id, producto, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?)`, [pedidoId, d.producto, d.cantidad, d.precio, d.subtotal]); }); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Pedido guardado"); document.getElementById('m3_resultados').style.display = 'none'; }
+        function guardarPago() { if(!desembolsoActivoId) return mostrarAlerta("Seleccione un desembolso activo", "danger"); const prov = document.getElementById('m4_proveedor').value.trim(), fac = document.getElementById('m4_factura').value.trim(), monto = parseFloat(document.getElementById('m4_monto').value), cheq = document.getElementById('m4_cheque').value.trim(); if(!prov || !fac || isNaN(monto) || !cheq) return mostrarAlerta("Llene campos", "danger"); const resPres = db.exec(`SELECT monto FROM presupuesto WHERE desembolso_id = ${desembolsoActivoId}`); let presupuesto = resPres.length > 0 ? resPres[0].values[0][0] : 0; const resPagado = db.exec(`SELECT SUM(monto) FROM finanzas WHERE desembolso_id = ${desembolsoActivoId}`); let pagado = (resPagado[0].values[0][0]) ? resPagado[0].values[0][0] : 0; if ((pagado + monto) > presupuesto) return mostrarAlerta(`Excede saldo`, "danger"); db.run(`INSERT INTO finanzas (desembolso_id, fecha, proveedor, factura, monto, cheque) VALUES (?, ?, ?, ?, ?, ?)`, [desembolsoActivoId, new Date().toISOString().split('T')[0], prov, fac, monto, cheq]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Cheque emitido"); document.getElementById('m4_proveedor').value = ''; document.getElementById('m4_factura').value = ''; document.getElementById('m4_monto').value = ''; document.getElementById('m4_cheque').value = ''; }
+        function registrarIngreso() { if(!desembolsoActivoId) return mostrarAlerta("Seleccione un desembolso activo", "danger"); const prod = document.getElementById('m5_ing_prod').value.trim(); const cant = parseFloat(document.getElementById('m5_ing_cant').value); if(!prod || isNaN(cant) || cant <= 0) return mostrarAlerta("Datos inválidos", "danger"); const check = db.exec(`SELECT nombre FROM productos WHERE nombre = '${prod}'`); if(check.length === 0) return mostrarAlerta("El producto no existe.", "danger"); db.run(`INSERT INTO almacen (desembolso_id, fecha, producto, tipo, cantidad, area) VALUES (?, ?, ?, 'ingreso', ?, 'general')`, [desembolsoActivoId, new Date().toISOString().split('T')[0], prod, cant]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Ingreso registrado"); document.getElementById('m5_ing_cant').value = ''; document.getElementById('m5_ing_prod').value = ''; }
+        function registrarConsumo() { if(!desembolsoActivoId) return mostrarAlerta("Seleccione un desembolso activo", "danger"); const prod = document.getElementById('m5_con_prod').value.trim(); const cant = parseFloat(document.getElementById('m5_con_cant').value); const area = document.getElementById('m5_con_area').value; if(!prod || isNaN(cant) || cant <= 0) return mostrarAlerta("Datos inválidos", "danger"); const check = db.exec(`SELECT nombre FROM productos WHERE nombre = '${prod}'`); if(check.length === 0) return mostrarAlerta("El producto no existe.", "danger"); const resSaldo = db.exec(`SELECT SUM(CASE WHEN tipo='ingreso' THEN cantidad ELSE -cantidad END) FROM almacen WHERE desembolso_id = ${desembolsoActivoId} AND producto = '${prod}'`); let saldoActual = (resSaldo.length > 0 && resSaldo[0].values[0][0] !== null) ? resSaldo[0].values[0][0] : 0; if (cant > saldoActual) return mostrarAlerta(`¡ALERTA! Saldo insuficiente: ${saldoActual}`, "danger"); db.run(`INSERT INTO almacen (desembolso_id, fecha, producto, tipo, cantidad, area) VALUES (?, ?, ?, 'consumo', ?, ?)`, [desembolsoActivoId, new Date().toISOString().split('T')[0], prod, cant, area]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta(`Consumo registrado`); document.getElementById('m5_con_cant').value = ''; document.getElementById('m5_con_prod').value = ''; }
+        function cargarPlantilla(event) { const file = event.target.files[0]; if(file) document.getElementById('m6_plantilla_info').innerText = `✅ Cargada: ${file.name}`; }
+        function generarLiquidacion() { if(!desembolsoActivoId) return mostrarAlerta("Seleccione un desembolso activo", "danger"); const resPres = db.exec(`SELECT monto FROM presupuesto WHERE desembolso_id = ${desembolsoActivoId}`); let totalTransferido = resPres.length > 0 ? resPres[0].values[0][0] : 0; const resPedidos = db.exec(`SELECT SUM(total) FROM pedidos WHERE desembolso_id = ${desembolsoActivoId}`); let totalPedidos = (resPedidos[0].values[0][0]) ? resPedidos[0].values[0][0] : 0; const resFacturas = db.exec(`SELECT SUM(monto) FROM finanzas WHERE desembolso_id = ${desembolsoActivoId}`); let totalPagado = (resFacturas[0].values[0][0]) ? resFacturas[0].values[0][0] : 0; let saldoDisponible = totalTransferido - totalPagado; document.getElementById('liq_transferido').innerText = `Q ${totalTransferido.toFixed(2)}`; document.getElementById('liq_pedidos').innerText = `Q ${totalPedidos.toFixed(2)}`; document.getElementById('liq_pagado').innerText = `Q ${totalPagado.toFixed(2)}`; let saldoElement = document.getElementById('liq_saldo'); saldoElement.innerText = `Q ${saldoDisponible.toFixed(2)}`; saldoElement.style.color = (Math.abs(saldoDisponible) < 0.01) ? "green" : "red"; let tbody = document.querySelector('#tabla-liq-finanzas tbody'); tbody.innerHTML = ''; let resFin = db.exec(`SELECT fecha, proveedor, factura, monto, cheque FROM finanzas WHERE desembolso_id = ${desembolsoActivoId} ORDER BY fecha ASC`); if (resFin.length > 0) { resFin[0].values.forEach(r => { tbody.innerHTML += `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[4]}</td><td>Q ${r[3].toFixed(2)}</td></tr>`; }); } document.getElementById('fecha_impresion').innerText = new Date().toLocaleDateString(); document.getElementById('m6_resultados').style.display = 'block'; mostrarAlerta("Cálculos generados."); }
+        function actualizarHistorial() { const escuelaId = document.getElementById('m7_escuela_select').value; if(!escuelaId) return; const resDes = db.exec(`SELECT d.id, d.nombre, p.monto, (SELECT SUM(monto) FROM finanzas f WHERE f.desembolso_id = d.id) as gastado FROM desembolsos d LEFT JOIN presupuesto p ON p.desembolso_id = d.id WHERE d.escuela_id = ${escuelaId}`); let tablaHTML = `<table><thead><tr><th>Desembolso</th><th>Monto</th><th>Gastado</th><th>Saldo</th><th>Acción</th></tr></thead><tbody>`; if(resDes.length > 0) { resDes[0].values.forEach(r => { let monto = r[2] || 0; let gastado = r[3] || 0; let saldo = monto - gastado; tablaHTML += `<tr><td>${r[1]}</td><td>Q ${monto.toFixed(2)}</td><td>Q ${gastado.toFixed(2)}</td><td>Q ${saldo.toFixed(2)}</td><td><button class="btn btn-accent" onclick="verDetalleHistorial(${r[0]})">Ver Detalle</button></td></tr>`; }); } else { tablaHTML += `<tr><td colspan="5">No hay desembolsos para esta escuela.</td></tr>`; } tablaHTML += `</tbody></table>`; document.getElementById('m7_tabla_historial').innerHTML = tablaHTML; }
+        function verDetalleHistorial(desembolsoId) { mostrarSpinner("Cargando detalle..."); setTimeout(() => { try { let resFin = db.exec(`SELECT fecha, proveedor, factura, monto, cheque FROM finanzas WHERE desembolso_id = ${desembolsoId}`); let facturasHTML = `<h4>Facturas y Cheques</h4><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th>Monto</th><th>Cheque</th></tr></thead><tbody>`; if(resFin.length > 0) { resFin[0].values.forEach(r => { facturasHTML += `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>Q ${r[3].toFixed(2)}</td><td>${r[4]}</td></tr>`; }); } facturasHTML += `</tbody></table>`; let resMenus = db.exec(`SELECT DISTINCT nombre_menu FROM menus_ciclo WHERE desembolso_id = ${desembolsoId}`); let menusHTML = `<h4>Menús Programados</h4><ul>`; if(resMenus.length > 0) { resMenus[0].values.forEach(r => { menusHTML += `<li>${r[0]}</li>`; }); } else { menusHTML += `<li>No hay menús programados.</li>`; } menusHTML += `</ul>`; document.getElementById('m7_detalle_historial').innerHTML = facturasHTML + menusHTML; } catch(e) { console.error(e); } finally { ocultarSpinner(); } }, 100); }
+        
+                function actualizarUI() {
+            if(!db) return;
+            try {
+                // 1. ESCUELAS
+                let resEsc = db.exec("SELECT id, codigo, nombre FROM escuelas");
+                let escOptions = `<option value="">Seleccione Escuela</option>`;
+                let tablaEscHTML = "";
+                
+                if (resEsc.length > 0) {
+                    resEsc[0].values.forEach(r => { 
+                        escOptions += `<option value="${r[0]}">${r[2]}</option>`; 
+                        tablaEscHTML += `<tr>
+                            <td>${r[1]}</td>
+                            <td>${r[2]}</td>
+                            <td style="text-align:center; white-space:nowrap;">
+                                <button class="btn btn-warning" style="padding:5px 8px; font-size:12px; margin-right:5px;" onclick="editarEscuela(${r[0]}, '${r[1]}', '${r[2]}')">✏️ Editar</button>
+                                <button class="btn" style="background:var(--danger); padding:5px 8px; font-size:12px;" onclick="eliminarEscuela(${r[0]})">🗑️ Borrar</button>
+                            </td>
+                        </tr>`; 
+                    });
+                }
+                if(document.getElementById('m0_desembolso_escuela')) document.getElementById('m0_desembolso_escuela').innerHTML = escOptions;
+                if(document.getElementById('m7_escuela_select')) document.getElementById('m7_escuela_select').innerHTML = escOptions;
+                if(document.querySelector('#tabla-escuelas tbody')) document.querySelector('#tabla-escuelas tbody').innerHTML = tablaEscHTML;
+
+                // 2. DESEMBOLSOS
+                let resDes = db.exec("SELECT d.id, e.nombre, d.nombre FROM desembolsos d JOIN escuelas e ON d.escuela_id = e.id");
+                let tablaDesHTML = "";
+                let globalDesOptions = `<option value="">Seleccione Desembolso</option>`;
+                
+                if (resDes.length > 0) {
+                    resDes[0].values.forEach(r => {
+                        tablaDesHTML += `<tr>
+                            <td>${r[1]}</td>
+                            <td>${r[2]}</td>
+                            <td style="text-align:center; white-space:nowrap;">
+                                <button class="btn btn-blue" style="padding:5px 8px; font-size:12px; margin-right:5px;" onclick="editarDesembolso(${r[0]}, '${r[2]}')">✏️ Editar</button>
+                                <button class="btn" style="background:var(--danger); padding:5px 8px; font-size:12px;" onclick="eliminarDesembolso(${r[0]})">🗑️ Borrar</button>
+                            </td>
+                        </tr>`;
+                        globalDesOptions += `<option value="${r[0]}" ${desembolsoActivoId === r[0] ? 'selected' : ''}>${r[1]} - ${r[2]}</option>`;
+                    });
+                }
+                if(document.querySelector('#tabla-desembolsos tbody')) document.querySelector('#tabla-desembolsos tbody').innerHTML = tablaDesHTML;
+                if(document.getElementById('global_desembolso_select')) document.getElementById('global_desembolso_select').innerHTML = globalDesOptions;
+
+                // 3. CATEGORÍAS
+                let resCat = db.exec("SELECT nombre FROM categorias"); 
+                let catOptions = "", catListHTML = "";
+                if (resCat.length > 0) resCat[0].values.forEach(r => { catOptions += `<option value="${r[0]}">${r[0]}</option>`; catListHTML += `<li>• ${r[0]}</li>`; });
+                if(document.getElementById('lista-categorias')) document.getElementById('lista-categorias').innerHTML = catListHTML; 
+                if(document.getElementById('m1_menu_cat')) document.getElementById('m1_menu_cat').innerHTML = catOptions; 
+                if(document.getElementById('import_menu_cat')) document.getElementById('import_menu_cat').innerHTML = catOptions;
+
+                // 4. PRODUCTOS
+                let resProd = db.exec("SELECT nombre, unidad, precio, redondear FROM productos"); 
+                let prodOptions = "", prodTableHTML = "", datalistHTML = "";
+                
+                if (resProd.length > 0) { 
+                    resProd[0].values.forEach(r => { 
+                        let precioSeguro = (r[2] !== null && !isNaN(r[2])) ? r[2] : 0;
+                        let redondeoSeguro = (r[3] !== null && !isNaN(r[3])) ? r[3] : 0;
+                        let prodName = r[0] ? r[0].replace(/'/g, "\\'") : ""; 
+                        let uniName = r[1] ? r[1].replace(/'/g, "\\'") : ""; 
+
+                        prodOptions += `<option value="${prodName}">${prodName}</option>`; 
+                        datalistHTML += `<option value="${prodName}">`; 
+                        prodTableHTML += `<tr class="fila-editable" onclick="editarProducto('${prodName}', '${uniName}', ${precioSeguro}, ${redondeoSeguro})">
+                            <td>${prodName}</td>
+                            <td>${uniName}</td>
+                            <td><strong>Q${precioSeguro.toFixed(2)}</strong></td>
+                            <td>${redondeoSeguro === 1 ? "Entero" : "Fracción"}</td>
+                        </tr>`; 
+                    }); 
+                }
+                if(document.getElementById('m1_menu_prod')) document.getElementById('m1_menu_prod').innerHTML = prodOptions; 
+                if(document.getElementById('tabla-productos')) document.getElementById('tabla-productos').querySelector('tbody').innerHTML = prodTableHTML; 
+                if(document.getElementById('lista_productos')) document.getElementById('lista_productos').innerHTML = datalistHTML;
+
+                // 5. RECETAS
+                let resRecetas = db.exec("SELECT menu, categoria, producto, cant_alumno FROM recetas"); 
+                let recTableHTML = ""; let todosLosMenus = new Set();
+                if (resRecetas.length > 0) { 
+                    resRecetas[0].values.forEach(r => { 
+                        todosLosMenus.add(r[0]); 
+                        let cantSegura = (r[3] !== null && !isNaN(r[3])) ? r[3] : 0;
+                        recTableHTML += `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${cantSegura.toFixed(3)}</td></tr>`; 
+                    }); 
+                }
+                if(document.querySelector('#tabla-armado-menu tbody')) document.querySelector('#tabla-armado-menu tbody').innerHTML = recTableHTML;
+
+                // 6. CICLO
+                let resCiclo = db.exec(`SELECT nombre_menu FROM menus_ciclo WHERE desembolso_id = ${desembolsoActivoId}`); 
+                let menusSeleccionados = resCiclo.length > 0 ? resCiclo[0].values.map(r => r[0]) : [];
+                let checkboxesHTML = "";
+                todosLosMenus.forEach(m => { 
+                    let checked = menusSeleccionados.includes(m) ? "checked" : ""; 
+                    checkboxesHTML += `<label style="display:block; margin-bottom:5px; font-size:14px;"><input type="checkbox" value="${m}" class="chk-ciclo" ${checked} style="width:auto; margin-right:8px;"> ${m}</label>`; 
+                });
+                if(document.getElementById('lista_menus_ciclo')) document.getElementById('lista_menus_ciclo').innerHTML = checkboxesHTML;
+
+                let selectM3 = document.getElementById('m3_menu_select'); 
+                let menusParaSelect = menusSeleccionados.length > 0 ? menusSeleccionados : Array.from(todosLosMenus);
+                if(selectM3) selectM3.innerHTML = menusParaSelect.map(m => `<option value="${m}">${m}</option>`).join('');
+
+                // 7. SALDOS
+                let res2 = db.exec(`SELECT monto, documento FROM presupuesto WHERE desembolso_id = ${desembolsoActivoId}`); 
+                let monto = (res2.length > 0 && res2[0].values[0][0] !== null) ? res2[0].values[0][0] : 0; 
+                let documento = (res2.length > 0 && res2[0].values[0][1]) ? res2[0].values[0][1] : null;
+                
+                let resGastado = db.exec(`SELECT SUM(total) FROM pedidos WHERE desembolso_id = ${desembolsoActivoId}`); 
+                let gastado = (resGastado[0].values[0][0]) ? resGastado[0].values[0][0] : 0;
+                
+                let resPagado = db.exec(`SELECT SUM(monto) FROM finanzas WHERE desembolso_id = ${desembolsoActivoId}`); 
+                let pagado = (resPagado[0].values[0][0]) ? resPagado[0].values[0][0] : 0;
+                
+                if(document.getElementById('m2_display')) document.getElementById('m2_display').innerText = `Presupuesto: Q ${monto.toFixed(2)}`; 
+                if(document.getElementById('m2_gastado')) document.getElementById('m2_gastado').innerText = `Comprometido: Q ${gastado.toFixed(2)}`;
+                
+                let divDoc = document.getElementById('m2_doc_guardado'); 
+                let linkDoc = document.getElementById('m2_link_doc');
+                if(divDoc && linkDoc) {
+                    if (documento) { divDoc.style.display = 'block'; linkDoc.href = documento; linkDoc.download = 'Recibo'; } 
+                    else { divDoc.style.display = 'none'; }
+                }
+
+                let disponiblePedidos = monto - gastado; 
+                let alertaM3 = document.getElementById('m3_alerta_presupuesto');
+                if(alertaM3) { 
+                    alertaM3.className = disponiblePedidos > 0 ? "info-box info-success" : "info-box info-danger"; 
+                    alertaM3.innerHTML = `💵 Saldo disponible para NUEVOS pedidos: <strong>Q ${disponiblePedidos.toFixed(2)}</strong>`; 
+                }
+                
+                let alertaBox = document.getElementById('m4_alerta_presupuesto'); 
+                if(alertaBox) {
+                    let disponiblePagar = monto - pagado;
+                    alertaBox.className = disponiblePagar >= 0 ? "info-box info-success" : "info-box info-danger"; 
+                    alertaBox.innerHTML = `Saldo para cheques: Q ${disponiblePagar.toFixed(2)}`;
+                }
+                
+                // 8. FACTURAS
+                let t4 = document.querySelector('#tabla-facturas tbody'); 
+                if(t4) {
+                    t4.innerHTML = '';
+                    let resFin = db.exec(`SELECT fecha, proveedor, factura, monto, cheque FROM finanzas WHERE desembolso_id = ${desembolsoActivoId} ORDER BY id DESC`);
+                    if (resFin.length > 0) {
+                        resFin[0].values.forEach(r => { 
+                            let montoFin = (r[3] !== null) ? r[3] : 0;
+                            t4.innerHTML += `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[4]}</td><td>Q ${montoFin.toFixed(2)}</td><td><span class="sello-negociable">NO NEGOCIABLE</span></td></tr>`; 
+                        });
+                    }
+                }
+
+                // 9. ALMACÉN
+                let t5 = document.querySelector('#tabla-almacen tbody'); 
+                if(t5) {
+                    t5.innerHTML = '';
+                    let resAlm = db.exec(`SELECT p.nombre, SUM(CASE WHEN a.tipo='ingreso' THEN a.cantidad ELSE 0 END) as ingresos, SUM(CASE WHEN a.tipo='consumo' AND a.area='primaria' THEN a.cantidad ELSE 0 END) as cons_prim, SUM(CASE WHEN a.tipo='consumo' AND a.area='preprimaria' THEN a.cantidad ELSE 0 END) as cons_pre, SUM(CASE WHEN a.tipo='consumo' THEN a.cantidad ELSE 0 END) as cons_total FROM productos p LEFT JOIN almacen a ON p.nombre = a.producto AND a.desembolso_id = ${desembolsoActivoId} GROUP BY p.nombre`);
+                    if (resAlm.length > 0) { 
+                        resAlm[0].values.forEach(r => { 
+                            let ingresos = r[1] || 0, cons_prim = r[2] || 0, cons_pre = r[3] || 0, cons_total = r[4] || 0; 
+                            let saldo = ingresos - cons_total; 
+                            let claseSaldo = saldo <= 0 ? "saldo-cero" : (saldo < 2 ? "saldo-bajo" : "saldo-ok"); 
+                            if (ingresos > 0 || cons_total > 0) {
+                                t5.innerHTML += `<tr><td>${r[0]}</td><td>${ingresos}</td><td>${cons_prim}</td><td>${cons_pre}</td><td>${cons_total}</td><td class="${claseSaldo}">${saldo.toFixed(2)}</td></tr>`; 
+                            }
+                        }); 
+                    }
+                }
+            } catch (error) { 
+                console.error("Error actualizando UI: ", error); 
             }
+        }
+                // --- FUNCIONES PARA ESCUELAS ---
+        function editarEscuela(id, codigoViejo, nombreViejo) {
+            let nuevoCodigo = prompt("Editar CÓDIGO de la escuela:", codigoViejo);
+            if(nuevoCodigo === null) return; // Si cancela, no hace nada
+            
+            let nuevoNombre = prompt("Editar NOMBRE de la escuela:", nombreViejo);
+            if(nuevoNombre === null) return;
 
             try {
-                escuelasPAE = JSON.parse(localStorage.getItem(`aguilasoft_pae_esc_${sesionPAE.organizacion_id || 1}`) || '[]');
-            } catch { escuelasPAE = []; }
-            renderEscuelasPAE();
-        });
+                db.run(`UPDATE escuelas SET codigo = ?, nombre = ? WHERE id = ?`, [nuevoCodigo, nuevoNombre, id]);
+                guardarEnIndexedDB();
+                actualizarUI();
+                mostrarAlerta("Escuela actualizada correctamente");
+            } catch(e) {
+                mostrarAlerta("Error: El código ya está en uso por otra escuela.", "danger");
+            }
+        }
+
+        function eliminarEscuela(id) {
+            if(confirm("⚠️ ¿Seguro que desea eliminar esta escuela?\n\nSe borrarán TODOS sus desembolsos, pedidos, facturas y almacén asociados. Esta acción no se puede deshacer.")) {
+                // Borrado en cascada
+                db.run(`DELETE FROM desembolsos WHERE escuela_id = ?`, [id]);
+                db.run(`DELETE FROM escuelas WHERE id = ?`, [id]);
+                guardarEnIndexedDB();
+                actualizarUI();
+                mostrarAlerta("Escuela eliminada");
+            }
+        }
+
+        // --- FUNCIONES PARA DESEMBOLSOS ---
+        function editarDesembolso(id, nombreViejo) {
+            let nuevoNombre = prompt("Editar NOMBRE del desembolso:", nombreViejo);
+            if(nuevoNombre !== null && nuevoNombre.trim() !== "") {
+                db.run(`UPDATE desembolsos SET nombre = ? WHERE id = ?`, [nuevoNombre, id]);
+                guardarEnIndexedDB();
+                actualizarUI();
+                mostrarAlerta("Desembolso actualizado");
+            }
+        }
+
+        function eliminarDesembolso(id) {
+            if(confirm("⚠️ ¿Seguro que desea eliminar este desembolso?\n\nSe borrarán TODOS los pedidos, facturas y registros de almacén asociados. Esta acción no se puede deshacer.")) {
+                // Borrado en cascada de toda la información del desembolso
+                db.run(`DELETE FROM presupuesto WHERE desembolso_id = ?`, [id]);
+                db.run(`DELETE FROM pedidos WHERE desembolso_id = ?`, [id]);
+                db.run(`DELETE FROM pedidos_detalle WHERE pedido_id IN (SELECT id FROM pedidos WHERE desembolso_id = ?)`, [id]); 
+                db.run(`DELETE FROM finanzas WHERE desembolso_id = ?`, [id]);
+                db.run(`DELETE FROM almacen WHERE desembolso_id = ?`, [id]);
+                db.run(`DELETE FROM menus_ciclo WHERE desembolso_id = ?`, [id]);
+                db.run(`DELETE FROM desembolsos WHERE id = ?`, [id]);
+                
+                // Si el desembolso borrado era el activo, lo desactivamos
+                if(desembolsoActivoId === id) desembolsoActivoId = null;
+
+                guardarEnIndexedDB();
+                actualizarUI();
+                mostrarAlerta("Desembolso eliminado");
+            }
+        }
+         function exportarDB() { mostrarSpinner("Preparando..."); setTimeout(() => { const data = db.export(); const blob = new Blob([data], { type: "application/x-sqlite3" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `Respaldo_PAE_${new Date().toISOString().split('T')[0]}.sqlite`; a.click(); ocultarSpinner(); }, 100); }
+        function importarDB(event) { const file = event.target.files[0]; if (!file) return; mostrarSpinner("Cargando..."); const reader = new FileReader(); reader.onload = function() { setTimeout(() => { try { db = new SQL.Database(new Uint8Array(reader.result)); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Cargado"); } catch (error) { mostrarAlerta("Error", "danger"); } finally { ocultarSpinner(); document.getElementById('fileInput').value = ''; } }, 100); }; reader.readAsArrayBuffer(file); }
     </script>
 </body>
 </html>
