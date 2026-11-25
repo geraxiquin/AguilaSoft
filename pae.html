@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ÁguilaSoft PAE — Alimentación Escolar</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/sql-wasm.js"></script>
+    <style>
+        :root { --primary: #154670; --success: #27ae60; --danger: #e74c3c; --bg: #F5F7F9; --accent: #EE6C12; --warning: #f39c12; --blue: #2980b9; --orange: #d35400; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; min-height: 100vh; background: var(--bg); }
+        .sidebar { width: 255px; background: var(--primary); color: white; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar h2 { text-align: center; padding: 15px 10px; border-bottom: 1px solid rgba(255,255,255,0.15); margin: 0; font-size: 18px; }
+        .sidebar button { background: none; border: none; color: white; padding: 14px 18px; text-align: left; font-size: 14px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar button:hover, .sidebar button.active { background: rgba(255,255,255,0.14); border-left: 5px solid var(--accent); }
+        .main-content { flex: 1; padding: 20px; overflow-y: auto; }
+        .module { display: none; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .module.active { display: block; }
+        .card { border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #fafafa; }
+        .form-group { margin-bottom: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+        input, select { padding: 9px 11px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        button.btn { padding: 9px 14px; background: var(--success); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        button.btn-accent { background: var(--accent); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { padding: 9px 10px; border: 1px solid #ddd; text-align: left; }
+        th { background: var(--primary); color: white; }
+    </style>
+</head>
+<body>
+    <!-- BLOQUEO POR FECHA DE EXPIRACIÓN / LICENCIA -->
+    <div id="overlay-vigencia" style="display:none; position:fixed; inset:0; background:rgba(11,19,28,0.96); z-index:99999; color:#F0F4F8; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:24px;">
+        <h2 style="color:#FF7E29; margin-bottom:10px;">⏳ Vigencia del Sistema Vencida</h2>
+        <p id="motivo-vigencia" style="max-width:520px; font-size:1rem; line-height:1.5; color:#B8C2CC;"></p>
+        <button type="button" onclick="window.location.href='index.html'" style="margin-top:16px; padding:11px 18px; border-radius:8px; border:none; background:#FF7E29; color:#0B131C; font-weight:700; cursor:pointer;">
+            Ir al Portal / Renovar
+        </button>
+    </div>
+
+    <div class="sidebar">
+        <h2>🍎 ÁguilaSoft PAE</h2>
+        <div id="pae-org-label" style="padding:10px 14px; font-size:12px; background:rgba(0,0,0,0.2); border-bottom:1px solid rgba(255,255,255,0.1);"></div>
+        <button onclick="showModule(0, this)" class="active">⚙️ Escuelas y Desembolsos</button>
+        <button onclick="showModule(1, this)">1. Catálogo y Menús</button>
+        <button onclick="showModule(2, this)">2. Presupuesto</button>
+        <button onclick="showModule(3, this)">3. Planificar y Pedir</button>
+        <button onclick="showModule(4, this)">4. Facturas / Cheques</button>
+        <button onclick="showModule(5, this)">5. Almacén y Comandas</button>
+        <button onclick="showModule(6, this)">6. Liquidación</button>
+        <button onclick="window.location.href='index.html'" style="margin-top:auto; background:rgba(0,0,0,0.25);">🏠 Volver al Portal</button>
+    </div>
+
+    <div class="main-content">
+        <div id="module-0" class="module active">
+            <h2>Escuelas y Desembolsos (PAE)</h2>
+            <div class="card">
+                <h3>Registrar Escuela</h3>
+                <div class="form-group">
+                    <input type="text" id="pae_esc_codigo" placeholder="Código (Ej: 15-01-001)">
+                    <input type="text" id="pae_esc_nombre" placeholder="Nombre de la escuela">
+                    <button class="btn" onclick="agregarEscuelaPAE()">+ Agregar</button>
+                </div>
+                <table>
+                    <thead><tr><th>Código</th><th>Escuela</th></tr></thead>
+                    <tbody id="pae_tabla_escuelas"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="module-1" class="module"><h2>1. Catálogo y Menús</h2><div class="card"><p>Administra productos, categorías y menús del desembolso activo.</p></div></div>
+        <div id="module-2" class="module"><h2>2. Presupuesto</h2><div class="card"><p>Registra transferencias y saldo disponible del desembolso.</p></div></div>
+        <div id="module-3" class="module"><h2>3. Planificar y Pedir</h2><div class="card"><p>Calcula pedidos diarios por cantidad de alumnos.</p></div></div>
+        <div id="module-4" class="module"><h2>4. Facturas y Cheques</h2><div class="card"><p>Registra facturas y cheques emitidos.</p></div></div>
+        <div id="module-5" class="module"><h2>5. Almacén y Comandas</h2><div class="card"><p>Controla ingresos y consumos en bodega.</p></div></div>
+        <div id="module-6" class="module"><h2>6. Liquidación</h2><div class="card"><p>Resumen financiero y reporte PRAFOR-04.</p></div></div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://edkgnctjjxzvfzmighsw.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_SfSm5fvY5mJ_jPum_gp6yg_pQL3O9Hq';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        function fechaHoyISO() { return new Date().toISOString().slice(0, 10); }
+        function estaVigentePorFecha(licenciaExpira, activo = true) {
+            if (activo === false) return false;
+            if (!licenciaExpira) return true;
+            return fechaHoyISO() <= String(licenciaExpira).slice(0, 10);
+        }
+
+        async function validarVigenciaOrganizacion(sesionLocal) {
+            if (!sesionLocal) return { valida: false, motivo: 'Sin sesión activa. Inicia sesión desde el portal.' };
+            if (sesionLocal.rol === 'super_admin') return { valida: true, sesion: sesionLocal };
+
+            let activa = sesionLocal.org_activa !== false;
+            let expira = sesionLocal.licencia_expira || null;
+
+            if (navigator.onLine && sesionLocal.organizacion_id) {
+                const { data: org, error } = await supabaseClient
+                    .from('organizaciones')
+                    .select('activo, licencia_expira, nombre')
+                    .eq('id', sesionLocal.organizacion_id)
+                    .maybeSingle();
+
+                if (!error && org) {
+                    activa = org.activo !== false;
+                    expira = org.licencia_expira;
+                    sesionLocal.org_activa = activa;
+                    sesionLocal.licencia_expira = expira;
+                    sesionLocal.organizacion_nombre = org.nombre || sesionLocal.organizacion_nombre;
+                    localStorage.setItem('aguilasoft_sesion', JSON.stringify(sesionLocal));
+                }
+            }
+
+            if (!activa) return { valida: false, motivo: 'La cuenta de la institución está suspendida por falta de pago.' };
+            if (!estaVigentePorFecha(expira, activa)) {
+                return { valida: false, motivo: `El período contratado venció el ${String(expira).slice(0, 10)}. Renueva la renta para continuar.` };
+            }
+            return { valida: true, sesion: sesionLocal };
+        }
+
+        let sesionPAE = null;
+        let escuelasPAE = [];
+
+        function showModule(num, btn) {
+            document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+            document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
+            document.getElementById('module-' + num).classList.add('active');
+            if (btn) btn.classList.add('active');
+        }
+
+        function agregarEscuelaPAE() {
+            const codigo = document.getElementById('pae_esc_codigo').value.trim();
+            const nombre = document.getElementById('pae_esc_nombre').value.trim();
+            if (!codigo || !nombre) return alert('Completa código y nombre');
+            escuelasPAE.push({ codigo, nombre });
+            localStorage.setItem(`aguilasoft_pae_esc_${sesionPAE.organizacion_id || 1}`, JSON.stringify(escuelasPAE));
+            document.getElementById('pae_esc_codigo').value = '';
+            document.getElementById('pae_esc_nombre').value = '';
+            renderEscuelasPAE();
+        }
+
+        function renderEscuelasPAE() {
+            document.getElementById('pae_tabla_escuelas').innerHTML = escuelasPAE.map(e =>
+                `<tr><td>${e.codigo}</td><td>${e.nombre}</td></tr>`
+            ).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const raw = localStorage.getItem('aguilasoft_sesion');
+            sesionPAE = raw ? JSON.parse(raw) : null;
+
+            if (!sesionPAE) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const permitidos = sesionPAE.sistemas || [];
+            if (sesionPAE.rol !== 'super_admin' && !permitidos.includes('pae')) {
+                alert('Tu usuario no tiene acceso al Sistema PAE.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('pae-org-label').innerHTML =
+                `<strong>${sesionPAE.organizacion_nombre}</strong><br>Expira: ${sesionPAE.licencia_expira ? String(sesionPAE.licencia_expira).slice(0, 10) : 'Sin vencimiento'}`;
+
+            const vig = await validarVigenciaOrganizacion(sesionPAE);
+            if (!vig.valida) {
+                document.getElementById('motivo-vigencia').textContent = vig.motivo;
+                document.getElementById('overlay-vigencia').style.display = 'flex';
+                return;
+            }
+
+            try {
+                escuelasPAE = JSON.parse(localStorage.getItem(`aguilasoft_pae_esc_${sesionPAE.organizacion_id || 1}`) || '[]');
+            } catch { escuelasPAE = []; }
+            renderEscuelasPAE();
+        });
+    </script>
+</body>
+</html>

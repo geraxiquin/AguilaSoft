@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#154670">
+    <title>ÁguilaSoft — Portal Único y Administración</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --brand-primary: #154670;
+            --brand-primary-hover: #0f3454;
+            --brand-secondary: #AEB7C0;
+            --brand-accent: #EE6C12;
+            --brand-accent-hover: #d45d0b;
+
+            --logo-blue: #154670;
+            --logo-silver: #AEB7C0;
+            --logo-silver-light: #DCE2E8;
+            --logo-eye: #EE6C12;
+
+            --bg-page: #F5F7F9;
+            --bg-surface: #FFFFFF;
+            --bg-card: #F5F7F9;
+            --bg-highlight: #FFF6EE;
+
+            --text-primary: #1C242B;
+            --text-secondary: #5A6772;
+            --text-on-accent: #FFFFFF;
+
+            --border-color: #D6DCE2;
+            --shadow: 0 8px 24px rgba(21, 70, 112, 0.10);
+
+            --success: #1E8E5A;
+            --danger: #C0392B;
+        }
+
+        body.dark-mode {
+            --brand-primary: #2B7BBB;
+            --brand-primary-hover: #3A8FD4;
+            --brand-secondary: #B8C2CC;
+            --brand-accent: #FF7E29;
+            --brand-accent-hover: #ff9147;
+
+            --logo-blue: #2B7BBB;
+            --logo-silver: #B8C2CC;
+            --logo-silver-light: #E2E8F0;
+            --logo-eye: #FF7E29;
+
+            --bg-page: #0B131C;
+            --bg-surface: #121E2B;
+            --bg-card: #172636;
+            --bg-highlight: #1E2530;
+
+            --text-primary: #F0F4F8;
+            --text-secondary: #8E9BA8;
+            --text-on-accent: #0B131C;
+
+            --border-color: #223244;
+            --shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+
+            --success: #28A76B;
+            --danger: #E05244;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 16px;
+            min-height: 100vh;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .top-bar {
+            max-width: 1200px;
+            margin: 0 auto 18px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand-wrapper { display: flex; align-items: center; gap: 12px; }
+        .brand-logo { width: 52px; height: 44px; }
+        .brand-title { margin: 0; color: var(--brand-primary); font-size: 1.5rem; }
+        .brand-subtitle { font-size: 0.85rem; color: var(--text-secondary); }
+
+        .login-box {
+            max-width: 440px;
+            margin: 36px auto;
+            background: var(--bg-surface);
+            padding: 28px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+        }
+
+        .panel-container {
+            max-width: 1200px;
+            margin: auto;
+            background: var(--bg-surface);
+            padding: 22px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .card-accent {
+            border-left: 4px solid var(--brand-accent);
+            background: var(--bg-highlight);
+        }
+
+        h2, h3 { margin-top: 0; color: var(--brand-primary); }
+
+        label {
+            display: block;
+            font-size: 0.86rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--brand-secondary);
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+        }
+
+        .row-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .checks-grid {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .checks-grid label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .checks-grid input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+
+        button {
+            padding: 10px 15px;
+            background: var(--brand-primary);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        button:hover { background: var(--brand-primary-hover); }
+        button.btn-accent { background: var(--brand-accent); color: var(--text-on-accent); }
+        button.btn-accent:hover { background: var(--brand-accent-hover); }
+        button.btn-success { background: var(--success); color: #FFFFFF; }
+        button.btn-outline {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--brand-secondary);
+        }
+
+        .systems-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+
+        .system-tile {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-top: 4px solid var(--brand-primary);
+            border-radius: 10px;
+            padding: 18px;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.2s ease;
+        }
+
+        .system-tile:hover {
+            transform: translateY(-2px);
+            border-top-color: var(--brand-accent);
+        }
+
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: var(--bg-surface); font-size: 0.88rem; }
+        th, td { padding: 9px 10px; border: 1px solid var(--border-color); text-align: left; }
+        th { background: var(--brand-primary); color: #FFFFFF; }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            background: rgba(43, 123, 187, 0.15);
+            color: var(--brand-primary);
+            display: inline-block;
+            margin: 2px;
+        }
+
+        .vigente-ok { color: var(--success); font-weight: 700; }
+        .vigente-vencida { color: var(--danger); font-weight: 700; }
+
+        .msg-box {
+            padding: 11px 14px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: none;
+            font-weight: 600;
+        }
+        .msg-ok { background: #E8F6EF; color: #125C39; border: 1px solid #8CD3B0; }
+        .msg-err { background: #FDEDEC; color: #78281F; border: 1px solid #F5B7B1; }
+    </style>
+</head>
+
+<body>
+    <div class="top-bar">
+        <div class="brand-wrapper">
+            <svg class="brand-logo" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="10,12 48,26 42,36 16,25" fill="var(--logo-blue)" />
+                <polygon points="16,25 42,36 39,43 22,34" fill="var(--logo-silver)" />
+                <polygon points="8,36 44,46 40,54 15,47" fill="var(--logo-blue)" />
+                <polygon points="15,47 40,54 37,60 21,54" fill="var(--logo-silver)" />
+                <polygon points="14,62 47,57 44,67 21,73" fill="var(--logo-blue)" />
+                <polygon points="36,72 56,64 52,88 41,79" fill="var(--logo-blue)" />
+                <polygon points="56,64 76,58 67,94 54,84" fill="var(--logo-blue)" />
+                <polygon points="57,68 68,64 63,83" fill="var(--logo-silver)" />
+                <polygon points="40,22 86,28 96,42 75,45 45,35" fill="var(--logo-blue)" />
+                <polygon points="45,27 83,32 88,41 68,42 47,34" fill="var(--logo-silver-light)" />
+                <polygon points="88,41 110,50 102,68 97,59 78,58 84,48" fill="var(--logo-blue)" />
+                <polygon points="86,44 104,51 99,57 83,55" fill="var(--logo-silver)" />
+                <polygon points="55,39 78,42 73,53 52,49" fill="var(--logo-blue)" />
+                <circle cx="67" cy="45" r="4.5" fill="var(--logo-eye)" />
+                <circle cx="68.3" cy="43.8" r="1.4" fill="#FFFFFF" />
+            </svg>
+            <div>
+                <h1 class="brand-title">ÁguilaSoft Cloud</h1>
+                <span class="brand-subtitle">Águila.com</span>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-outline" id="btn-tema" onclick="alternarTema()">🌙 Oscuro</button>
+            <button type="button" class="btn-outline" id="btn-logout" style="display:none;" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
+        </div>
+    </div>
+
+    <!-- VISTA 1: LOGIN ÚNICO -->
+    <div class="login-box" id="vista-login">
+        <h2>Iniciar Sesión</h2>
+        <p style="color:var(--text-secondary); font-size:0.9rem; margin-top:-6px;">
+            Ingresa con tu cuenta para acceder a tu sistema y validar la vigencia de tu renta.
+        </p>
+        <div id="login-msg" class="msg-box"></div>
+
+        <form onsubmit="iniciarSesion(event)">
+            <label for="login-email">Correo electrónico</label>
+            <input type="email" id="login-email" placeholder="usuario@dominio.com" required>
+
+            <label for="login-pass">Contraseña</label>
+            <input type="password" id="login-pass" placeholder="••••••••" required>
+
+            <button type="submit" class="btn-accent" style="width:100%;" id="btn-entrar">Ingresar al Sistema</button>
+        </form>
+    </div>
+
+    <!-- VISTA 2: SELECTOR DE MÓDULOS -->
+    <div class="panel-container" id="vista-selector">
+        <h2 id="bienvenida-usuario">Bienvenido</h2>
+        <p id="info-vigencia-usuario" style="color:var(--text-secondary);"></p>
+        <div class="systems-grid" id="grid-sistemas-usuario"></div>
+    </div>
+
+    <!-- VISTA 3: PANEL ADMINISTRADOR -->
+    <div class="panel-container" id="vista-admin">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <div>
+                <h2 style="margin-bottom:4px;">🛡️ Panel Administrador — Rentas, Vigencia y Usuarios</h2>
+                <span style="color:var(--text-secondary); font-size:0.9rem;">Control de períodos de pago y acceso multi-sistema</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-outline" onclick="irASistema('colegio')">🎓 Abrir Escolar</button>
+                <button type="button" class="btn-outline" onclick="irASistema('pae')">🍎 Abrir PAE</button>
+            </div>
+        </div>
+
+        <div id="admin-msg" class="msg-box"></div>
+
+        <!-- 1. Registrar / Configurar Renta de Organización -->
+        <div class="card">
+            <h3>1. Registrar Establecimiento / Empresa y Período de Renta</h3>
+            <div class="row-grid">
+                <div>
+                    <label>Código</label>
+                    <input type="text" id="org-codigo" placeholder="Ej: ESC-1501">
+                </div>
+                <div>
+                    <label>Nombre</label>
+                    <input type="text" id="org-nombre" placeholder="Ej: Escuela Oficial / Colegio">
+                </div>
+                <div>
+                    <label>Período de renta</label>
+                    <select id="org-plan" onchange="autocalcularFechaOrg()">
+                        <option value="mensual" selected>Mensual (1 mes)</option>
+                        <option value="bimestral">Bimestral (2 meses)</option>
+                        <option value="trimestral">Trimestral (3 meses)</option>
+                        <option value="semestral">Semestral (6 meses)</option>
+                        <option value="anual">Anual (12 meses)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Monto de renta (Q / $)</label>
+                    <input type="number" id="org-monto" step="0.01" placeholder="0.00">
+                </div>
+                <div>
+                    <label>Fecha de expiración</label>
+                    <input type="date" id="org-expira">
+                </div>
+            </div>
+            <button type="button" onclick="crearOrganizacion()">+ Guardar Organización</button>
+        </div>
+
+        <!-- 2. Tabla de Organizaciones y Renovación Rápida -->
+        <div class="card">
+            <h3>2. Control de Vigencia y Renovación por Períodos</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Organización</th>
+                            <th>Plan</th>
+                            <th>Monto</th>
+                            <th>Último Pago</th>
+                            <th>Expira</th>
+                            <th>Vigencia</th>
+                            <th>Renovar Período</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-orgs-admin"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. Crear Usuario y Asignar Sistemas -->
+        <div class="card card-accent">
+            <h3>3. Crear Usuario y Asignar Sistemas</h3>
+            <div class="row-grid">
+                <div>
+                    <label>Nombre completo</label>
+                    <input type="text" id="usr-nombre" placeholder="Nombre del usuario">
+                </div>
+                <div>
+                    <label>Correo de acceso</label>
+                    <input type="email" id="usr-email" placeholder="usuario@correo.com">
+                </div>
+                <div>
+                    <label>Contraseña (mín. 6 caracteres)</label>
+                    <input type="text" id="usr-pass" placeholder="Ej: Aguila2026*">
+                </div>
+                <div>
+                    <label>Organización asignada</label>
+                    <select id="usr-org"></select>
+                </div>
+                <div>
+                    <label>Rol</label>
+                    <select id="usr-rol">
+                        <option value="operador">Operador / Maestro</option>
+                        <option value="admin_org">Administrador de Organización</option>
+                        <option value="super_admin">Super Administrador</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Redirigir al entrar a</label>
+                    <select id="usr-principal">
+                        <option value="colegio">Sistema Escolar (colegio.html)</option>
+                        <option value="pae">Sistema PAE (pae.html)</option>
+                        <option value="selector">Selector de Sistemas</option>
+                    </select>
+                </div>
+            </div>
+
+            <label>Sistemas habilitados:</label>
+            <div class="checks-grid">
+                <label><input type="checkbox" class="chk-sys" value="colegio" checked> 🎓 Escolar</label>
+                <label><input type="checkbox" class="chk-sys" value="pae"> 🍎 PAE</label>
+                <label><input type="checkbox" class="chk-sys" value="vacunas"> 💉 Vacunas</label>
+                <label><input type="checkbox" class="chk-sys" value="erp"> 🏢 ERP</label>
+            </div>
+
+            <button type="button" class="btn-accent" onclick="crearUsuarioSistema()">✅ Crear Usuario y Asignar Acceso</button>
+        </div>
+
+        <!-- 4. Usuarios Registrados -->
+        <div class="card">
+            <h3>4. Usuarios Registrados</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th>Organización</th>
+                            <th>Rol</th>
+                            <th>Sistemas</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-usuarios-admin"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://edkgnctjjxzvfzmighsw.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_SfSm5fvY5mJ_jPum_gp6yg_pQL3O9Hq';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const RUTAS_SISTEMAS = {
+            colegio: { titulo: 'Sistema Escolar', desc: 'Notas, tareas, asistencia biométrica y portal de padres.', archivo: 'colegio.html', icono: '🎓' },
+            pae:     { titulo: 'Sistema PAE', desc: 'Alimentación escolar, desembolsos, menús, almacén y PRAFOR-04.', archivo: 'pae.html', icono: '🍎' },
+            vacunas: { titulo: 'Control de Vacunas', desc: 'Esquemas de vacunación, pacientes, lotes y carnés.', archivo: 'vacunas.html', icono: '💉' },
+            erp:     { titulo: 'ERP Empresarial', desc: 'Facturación, inventario, compras, ventas y contabilidad.', archivo: 'erp.html', icono: '🏢' }
+        };
+
+        function fechaHoyISO() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function estaVigentePorFecha(licenciaExpira, activo = true) {
+            if (activo === false) return false;
+            if (!licenciaExpira) return true;
+            return fechaHoyISO() <= String(licenciaExpira).slice(0, 10);
+        }
+
+        function calcularNuevaExpiracion(fechaActualExpira, tipoPeriodo) {
+            const hoy = new Date();
+            const base = fechaActualExpira && String(fechaActualExpira).slice(0, 10) >= fechaHoyISO()
+                ? new Date(String(fechaActualExpira).slice(0, 10) + 'T00:00:00')
+                : new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+
+            const mesesMap = { mensual: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 };
+            base.setMonth(base.getMonth() + (mesesMap[tipoPeriodo] || 1));
+            return base.toISOString().slice(0, 10);
+        }
+
+        function autocalcularFechaOrg() {
+            const plan = document.getElementById('org-plan').value;
+            document.getElementById('org-expira').value = calcularNuevaExpiracion(null, plan);
+        }
+
+        function alternarTema() {
+            document.body.classList.toggle('dark-mode');
+            const oscuro = document.body.classList.contains('dark-mode');
+            document.getElementById('btn-tema').textContent = oscuro ? '☀️ Claro' : '🌙 Oscuro';
+        }
+
+        function mostrarAlerta(idElemento, texto, esError = false) {
+            const box = document.getElementById(idElemento);
+            box.textContent = texto;
+            box.className = 'msg-box ' + (esError ? 'msg-err' : 'msg-ok');
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4500);
+        }
+
+        function irASistema(clave) {
+            const info = RUTAS_SISTEMAS[clave];
+            if (!info) return alert('Sistema aún no disponible.');
+            window.location.href = info.archivo;
+        }
+
+        async function iniciarSesion(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-pass').value;
+            const btn = document.getElementById('btn-entrar');
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Verificando...';
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                await enrutarUsuario(data.user);
+            } catch (err) {
+                mostrarAlerta('login-msg', 'Error de acceso: ' + err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Ingresar al Sistema';
+            }
+        }
+
+        async function enrutarUsuario(user) {
+            const { data: perfil, error } = await supabaseClient
+                .from('perfiles_usuarios')
+                .select('*, organizaciones(id, nombre, activo, licencia_expira, plan_renta)')
+                .eq('id', user.id)
+                .single();
+
+            if (error || !perfil) {
+                mostrarAlerta('login-msg', 'Usuario autenticado, pero sin perfil en perfiles_usuarios.', true);
+                return;
+            }
+
+            if (!perfil.activo) {
+                await supabaseClient.auth.signOut();
+                mostrarAlerta('login-msg', 'Tu usuario está suspendido.', true);
+                return;
+            }
+
+            const org = perfil.organizaciones;
+            const activa = org ? (org.activo !== false) : true;
+            const expira = org ? org.licencia_expira : null;
+
+            if (perfil.rol !== 'super_admin' && !estaVigentePorFecha(expira, activa)) {
+                await supabaseClient.auth.signOut();
+                mostrarAlerta(
+                    'login-msg',
+                    !activa
+                        ? 'La cuenta de la institución está suspendida por falta de pago.'
+                        : `La vigencia de tu período venció el ${String(expira).slice(0, 10)}. Renueva la renta para continuar.`,
+                    true
+                );
+                return;
+            }
+
+            localStorage.setItem('aguilasoft_sesion', JSON.stringify({
+                user_id: perfil.id,
+                email: perfil.email,
+                nombre: perfil.nombre_completo,
+                rol: perfil.rol,
+                organizacion_id: perfil.organizacion_id,
+                organizacion_nombre: org?.nombre || 'ÁguilaSoft Central',
+                org_activa: activa,
+                licencia_expira: expira,
+                sistemas: perfil.sistemas_permitidos || []
+            }));
+
+            document.getElementById('vista-login').style.display = 'none';
+            document.getElementById('btn-logout').style.display = 'inline-block';
+
+            if (perfil.rol === 'super_admin') {
+                document.getElementById('vista-admin').style.display = 'block';
+                await cargarDatosAdmin();
+                return;
+            }
+
+            const permitidos = perfil.sistemas_permitidos || [];
+            if (perfil.sistema_principal && perfil.sistema_principal !== 'selector' && permitidos.includes(perfil.sistema_principal)) {
+                irASistema(perfil.sistema_principal);
+                return;
+            }
+
+            if (permitidos.length === 1 && RUTAS_SISTEMAS[permitidos[0]]) {
+                irASistema(permitidos[0]);
+                return;
+            }
+
+            document.getElementById('bienvenida-usuario').textContent = `Hola, ${perfil.nombre_completo}`;
+            document.getElementById('info-vigencia-usuario').textContent =
+                `Organización: ${org?.nombre || 'General'} · Vigente hasta: ${expira ? String(expira).slice(0, 10) : 'Sin vencimiento'}`;
+
+            document.getElementById('grid-sistemas-usuario').innerHTML = permitidos.map(clave => {
+                const s = RUTAS_SISTEMAS[clave];
+                if (!s) return '';
+                return `
+                    <div class="system-tile" onclick="irASistema('${clave}')">
+                        <div style="font-size:2rem; margin-bottom:8px;">${s.icono}</div>
+                        <h3 style="margin-bottom:6px;">${s.titulo}</h3>
+                        <p style="margin:0; color:var(--text-secondary); font-size:0.88rem;">${s.desc}</p>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('vista-selector').style.display = 'block';
+        }
+
+        async function cargarDatosAdmin() {
+            const { data: orgs } = await supabaseClient.from('organizaciones').select('*').order('nombre');
+            const listaOrgs = orgs || [];
+
+            document.getElementById('usr-org').innerHTML =
+                '<option value="">-- Sin organización específica --</option>' +
+                listaOrgs.map(o => `<option value="${o.id}">${o.codigo} - ${o.nombre}</option>`).join('');
+
+            document.getElementById('tabla-orgs-admin').innerHTML = listaOrgs.map(o => {
+                const vigente = estaVigentePorFecha(o.licencia_expira, o.activo !== false);
+                const expTexto = o.licencia_expira ? String(o.licencia_expira).slice(0, 10) : 'Sin fecha';
+                return `
+                    <tr>
+                        <td>${o.codigo}</td>
+                        <td><strong>${o.nombre}</strong></td>
+                        <td>${o.plan_renta || 'mensual'}</td>
+                        <td>${Number(o.monto_renta || 0).toFixed(2)}</td>
+                        <td>${o.ultimo_pago || '-'}</td>
+                        <td>${expTexto}</td>
+                        <td class="${vigente ? 'vigente-ok' : 'vigente-vencida'}">${vigente ? '✅ Vigente' : '⛔ Vencida'}</td>
+                        <td>
+                            <button type="button" class="btn-success" style="padding:5px 9px; font-size:0.78rem;"
+                                onclick="renovarOrganizacion(${o.id}, '${o.licencia_expira || ''}', '${o.plan_renta || 'mensual'}', ${o.monto_renta || 0})">
+                                🔄 Renovar (${o.plan_renta || 'mensual'})
+                            </button>
+                            <button type="button" class="btn-outline" style="padding:5px 8px; font-size:0.78rem;"
+                                onclick="alternarActivoOrg(${o.id}, ${o.activo === false})">
+                                ${o.activo === false ? 'Activar' : 'Suspender'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const { data: usuarios } = await supabaseClient
+                .from('perfiles_usuarios')
+                .select('*, organizaciones(nombre)')
+                .order('creado_en', { ascending: false });
+
+            document.getElementById('tabla-usuarios-admin').innerHTML = (usuarios || []).map(u => `
+                <tr>
+                    <td><strong>${u.nombre_completo}</strong></td>
+                    <td>${u.email}</td>
+                    <td>${u.organizaciones?.nombre || 'Central'}</td>
+                    <td>${u.rol}</td>
+                    <td>${(u.sistemas_permitidos || []).map(s => `<span class="badge">${s.toUpperCase()}</span>`).join('')}</td>
+                    <td>
+                        <button type="button" class="btn-outline" style="padding:5px 9px; font-size:0.78rem;"
+                            onclick="alternarEstadoUsuario('${u.id}', ${!u.activo})">
+                            ${u.activo ? '✅ Activo' : '⛔ Suspendido'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function crearOrganizacion() {
+            const codigo = document.getElementById('org-codigo').value.trim();
+            const nombre = document.getElementById('org-nombre').value.trim();
+            const plan_renta = document.getElementById('org-plan').value;
+            const monto_renta = parseFloat(document.getElementById('org-monto').value) || 0;
+            const licencia_expira = document.getElementById('org-expira').value || calcularNuevaExpiracion(null, plan_renta);
+
+            if (!codigo || !nombre) return mostrarAlerta('admin-msg', 'Completa código y nombre.', true);
+
+            const { error } = await supabaseClient.from('organizaciones').insert([{
+                codigo,
+                nombre,
+                plan_renta,
+                monto_renta,
+                ultimo_pago: fechaHoyISO(),
+                licencia_expira,
+                activo: true
+            }]);
+
+            if (error) return mostrarAlerta('admin-msg', 'Error: ' + error.message, true);
+            document.getElementById('org-codigo').value = '';
+            document.getElementById('org-nombre').value = '';
+            mostrarAlerta('admin-msg', `Organización creada. Vigente hasta ${licencia_expira}.`);
+            await cargarDatosAdmin();
+        }
+
+        async function renovarOrganizacion(orgId, fechaActualExpira, planRenta, montoRenta) {
+            const nuevaFecha = calcularNuevaExpiracion(fechaActualExpira, planRenta);
+            const { error } = await supabaseClient
+                .from('organizaciones')
+                .update({
+                    activo: true,
+                    plan_renta: planRenta,
+                    monto_renta: Number(montoRenta) || 0,
+                    ultimo_pago: fechaHoyISO(),
+                    licencia_expira: nuevaFecha
+                })
+                .eq('id', orgId);
+
+            if (error) return mostrarAlerta('admin-msg', 'Error al renovar: ' + error.message, true);
+            mostrarAlerta('admin-msg', `✅ Renovado (${planRenta}). Nueva fecha de expiración: ${nuevaFecha}`);
+            await cargarDatosAdmin();
+        }
+
+        async function alternarActivoOrg(orgId, nuevoActivo) {
+            const { error } = await supabaseClient
+                .from('organizaciones')
+                .update({ activo: nuevoActivo })
+                .eq('id', orgId);
+            if (error) return mostrarAlerta('admin-msg', error.message, true);
+            await cargarDatosAdmin();
+        }
+
+        async function crearUsuarioSistema() {
+            const nombre_completo = document.getElementById('usr-nombre').value.trim();
+            const email = document.getElementById('usr-email').value.trim();
+            const password = document.getElementById('usr-pass').value;
+            const organizacion_id = document.getElementById('usr-org').value || null;
+            const rol = document.getElementById('usr-rol').value;
+            const sistema_principal = document.getElementById('usr-principal').value;
+            const sistemas_permitidos = Array.from(document.querySelectorAll('.chk-sys:checked')).map(c => c.value);
+
+            if (!nombre_completo || !email || password.length < 6) {
+                return mostrarAlerta('admin-msg', 'Completa nombre, correo y contraseña (mín. 6 caracteres).', true);
+            }
+            if (sistemas_permitidos.length === 0) {
+                return mostrarAlerta('admin-msg', 'Selecciona al menos un sistema.', true);
+            }
+
+            const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+                auth: { persistSession: false, autoRefreshToken: false }
+            });
+
+            const { data: signUpData, error: signUpError } = await tempClient.auth.signUp({ email, password });
+            if (signUpError) return mostrarAlerta('admin-msg', 'Error en Auth: ' + signUpError.message, true);
+
+            const nuevoUserId = signUpData.user?.id;
+            if (!nuevoUserId) return mostrarAlerta('admin-msg', 'No se obtuvo ID de usuario.', true);
+
+            const { error: perfilError } = await supabaseClient.from('perfiles_usuarios').insert([{
+                id: nuevoUserId,
+                email,
+                nombre_completo,
+                rol,
+                organizacion_id: organizacion_id ? Number(organizacion_id) : null,
+                sistemas_permitidos,
+                sistema_principal,
+                activo: true
+            }]);
+
+            if (perfilError) return mostrarAlerta('admin-msg', 'Error al guardar perfil: ' + perfilError.message, true);
+
+            document.getElementById('usr-nombre').value = '';
+            document.getElementById('usr-email').value = '';
+            document.getElementById('usr-pass').value = '';
+            mostrarAlerta('admin-msg', `✅ Usuario ${email} creado correctamente.`);
+            await cargarDatosAdmin();
+        }
+
+        async function alternarEstadoUsuario(userId, nuevoEstado) {
+            const { error } = await supabaseClient
+                .from('perfiles_usuarios')
+                .update({ activo: nuevoEstado })
+                .eq('id', userId);
+            if (error) return mostrarAlerta('admin-msg', error.message, true);
+            await cargarDatosAdmin();
+        }
+
+        async function cerrarSesion() {
+            await supabaseClient.auth.signOut();
+            localStorage.removeItem('aguilasoft_sesion');
+            location.reload();
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            autocalcularFechaOrg();
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session?.user) {
+                await enrutarUsuario(session.user);
+            }
+        });
+    </script>
+</body>
+
+</html>

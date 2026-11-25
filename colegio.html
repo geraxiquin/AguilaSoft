@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#154670">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ÁguilaSoft">
+    <title>ÁguilaSoft — App Escolar en la Nube</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --brand-primary: #154670;
+            --brand-primary-hover: #0f3454;
+            --brand-secondary: #AEB7C0;
+            --brand-accent: #EE6C12;
+            --brand-accent-hover: #d45d0b;
+
+            --logo-blue: #154670;
+            --logo-silver: #AEB7C0;
+            --logo-silver-light: #DCE2E8;
+            --logo-eye: #EE6C12;
+
+            --bg-page: #F5F7F9;
+            --bg-surface: #FFFFFF;
+            --bg-card: #F5F7F9;
+            --bg-highlight: #FFF6EE;
+
+            --text-primary: #1C242B;
+            --text-secondary: #5A6772;
+            --text-on-accent: #FFFFFF;
+
+            --border-color: #D6DCE2;
+            --shadow: 0 6px 18px rgba(21, 70, 112, 0.08);
+
+            --success: #1E8E5A;
+            --success-hover: #177348;
+            --danger: #C0392B;
+            --alert-bg: #E8F6EF;
+            --alert-text: #125C39;
+            --alert-border: #8CD3B0;
+        }
+
+        body.dark-mode {
+            --brand-primary: #2B7BBB;
+            --brand-primary-hover: #3A8FD4;
+            --brand-secondary: #B8C2CC;
+            --brand-accent: #FF7E29;
+            --brand-accent-hover: #ff9147;
+
+            --logo-blue: #2B7BBB;
+            --logo-silver: #B8C2CC;
+            --logo-silver-light: #E2E8F0;
+            --logo-eye: #FF7E29;
+
+            --bg-page: #0B131C;
+            --bg-surface: #121E2B;
+            --bg-card: #172636;
+            --bg-highlight: #1E2530;
+
+            --text-primary: #F0F4F8;
+            --text-secondary: #8E9BA8;
+            --text-on-accent: #0B131C;
+
+            --border-color: #223244;
+            --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+            --success: #28A76B;
+            --success-hover: #32BE7C;
+            --danger: #E05244;
+            --alert-bg: #102B22;
+            --alert-text: #7BE0B0;
+            --alert-border: #1F5C45;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 12px;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: var(--bg-surface);
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand-wrapper { display: flex; align-items: center; gap: 12px; }
+        .brand-logo { width: 48px; height: 40px; flex-shrink: 0; }
+        .brand-title { margin: 0; color: var(--brand-primary); font-size: 1.4rem; }
+        .brand-subtitle { font-size: 0.82rem; color: var(--text-secondary); }
+
+        .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .status-pill {
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+        }
+
+        .status-online { color: var(--success); border-color: var(--success); }
+        .status-offline { color: var(--brand-accent); border-color: var(--brand-accent); }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-btn {
+            padding: 10px 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tab-btn.active {
+            background: var(--brand-primary);
+            color: #FFFFFF;
+            border-color: var(--brand-primary);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 14px;
+        }
+
+        .card {
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            background: var(--bg-card);
+        }
+
+        .card h3 { margin-top: 0; color: var(--brand-primary); font-size: 1.08rem; }
+        .card-accent { border-left: 4px solid var(--brand-accent); background: var(--bg-highlight); }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        input, select {
+            padding: 10px 12px;
+            border: 1px solid var(--brand-secondary);
+            border-radius: 8px;
+            font-size: 15px;
+            margin-right: 6px;
+            margin-bottom: 8px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            min-height: 42px;
+        }
+
+        button {
+            padding: 10px 15px;
+            background: var(--brand-primary);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+            min-height: 42px;
+        }
+
+        button:hover { background: var(--brand-primary-hover); }
+        button.btn-accent { background: var(--brand-accent); color: var(--text-on-accent); }
+        button.btn-accent:hover { background: var(--brand-accent-hover); }
+        button.btn-success { background: var(--success); color: #FFFFFF; }
+        button.btn-outline {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--brand-secondary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: var(--bg-surface);
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 9px 10px;
+            border: 1px solid var(--border-color);
+            text-align: left;
+        }
+
+        th { background: var(--brand-primary); color: #FFFFFF; }
+
+        .badge-ok { color: var(--success); font-weight: 700; }
+        .badge-fail { color: var(--danger); font-weight: 700; }
+
+        .alert {
+            padding: 11px 14px;
+            background: var(--alert-bg);
+            color: var(--alert-text);
+            border: 1px solid var(--alert-border);
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: none;
+            font-weight: 600;
+        }
+
+        #loading {
+            display: none;
+            text-align: center;
+            color: var(--brand-accent);
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        video {
+            width: 100%;
+            max-width: 320px;
+            border-radius: 10px;
+            border: 2px solid var(--brand-primary);
+            background: #000;
+            display: none;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 8px; }
+            .container { padding: 12px; }
+            input, select { width: 100%; margin-right: 0; }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="overlay-vigencia" style="display:none; position:fixed; inset:0; background:rgba(11,19,28,0.96); z-index:99999; color:#F0F4F8; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:24px;">
+        <h2 style="color:#FF7E29; margin-bottom:10px;">⏳ Vigencia del Sistema Vencida</h2>
+        <p id="motivo-vigencia" style="max-width:520px; font-size:1rem; line-height:1.5; color:#B8C2CC;"></p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:18px;">
+            <button type="button" onclick="window.location.href='index.html'" style="padding:11px 18px; border-radius:8px; border:none; background:#FF7E29; color:#0B131C; font-weight:700; cursor:pointer;">
+                Ir al Portal / Renovar
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header-bar">
+            <div class="brand-wrapper">
+                <svg class="brand-logo" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logotipo ÁguilaSoft">
+                    <polygon points="10,12 48,26 42,36 16,25" fill="var(--logo-blue)" />
+                    <polygon points="16,25 42,36 39,43 22,34" fill="var(--logo-silver)" />
+                    <polygon points="8,36 44,46 40,54 15,47" fill="var(--logo-blue)" />
+                    <polygon points="15,47 40,54 37,60 21,54" fill="var(--logo-silver)" />
+                    <polygon points="14,62 47,57 44,67 21,73" fill="var(--logo-blue)" />
+                    <polygon points="36,72 56,64 52,88 41,79" fill="var(--logo-blue)" />
+                    <polygon points="56,64 76,58 67,94 54,84" fill="var(--logo-blue)" />
+                    <polygon points="57,68 68,64 63,83" fill="var(--logo-silver)" />
+                    <polygon points="40,22 86,28 96,42 75,45 45,35" fill="var(--logo-blue)" />
+                    <polygon points="45,27 83,32 88,41 68,42 47,34" fill="var(--logo-silver-light)" />
+                    <polygon points="88,41 110,50 102,68 97,59 78,58 84,48" fill="var(--logo-blue)" />
+                    <polygon points="86,44 104,51 99,57 83,55" fill="var(--logo-silver)" />
+                    <polygon points="55,39 78,42 73,53 52,49" fill="var(--logo-blue)" />
+                    <circle cx="67" cy="45" r="4.5" fill="var(--logo-eye)" />
+                    <circle cx="68.3" cy="43.8" r="1.4" fill="#FFFFFF" />
+                </svg>
+                <div>
+                    <h1 class="brand-title">ÁguilaSoft</h1>
+                    <span class="brand-subtitle" id="subtitulo-org">App Escolar · Android / iOS · Offline Sync</span>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <span id="estado-red" class="status-pill status-online">🟢 En línea</span>
+                <span id="pendientes-sync" class="status-pill">☁️ Pendientes: 0</span>
+                <button type="button" class="btn-accent" onclick="sincronizarTodo()">🔄 Sincronizar</button>
+                <button type="button" class="btn-outline" id="btn-instalar" style="display:none;" onclick="instalarApp()">📲 Instalar App</button>
+                <button type="button" class="btn-outline" id="btn-tema" onclick="alternarModoOscuro()">🌙 Oscuro</button>
+                <button type="button" class="btn-outline" onclick="window.location.href='index.html'">🏠 Portal</button>
+            </div>
+        </div>
+
+        <div id="mensaje" class="alert"></div>
+        <div id="loading">⏳ Sincronizando con Supabase...</div>
+
+        <div class="tabs">
+            <button type="button" class="tab-btn active" onclick="abrirTab('tab-config', this)">1. Configuración</button>
+            <button type="button" class="tab-btn" onclick="abrirTab('tab-academico', this)">2. Materias y Tareas</button>
+            <button type="button" class="tab-btn" onclick="abrirTab('tab-notas', this)">3. Notas y Promedios</button>
+            <button type="button" class="tab-btn" onclick="abrirTab('tab-asistencia', this)">4. Asistencia Biométrica</button>
+            <button type="button" class="tab-btn" onclick="abrirTab('tab-cobros', this)">5. Cobros</button>
+            <button type="button" class="tab-btn" onclick="abrirTab('tab-padres', this)">6. Portal Padres</button>
+        </div>
+
+        <!-- TAB 1: CONFIGURACIÓN -->
+        <div id="tab-config" class="tab-content active">
+            <div class="card card-accent">
+                <h3>⚙️ Régimen de Períodos (4 Bimestres · 0-100 pts · Gana con 60)</h3>
+                <select id="tipo_periodo" onchange="cambiarTipoPeriodo()">
+                    <option value="bimestral" selected>Bimestral (4 Bimestres por año)</option>
+                    <option value="trimestral">Trimestral (3 Trimestres por año)</option>
+                    <option value="semestral">Semestral (2 Semestres por año)</option>
+                </select>
+                <input type="number" id="nota_minima" value="60" min="1" max="100" style="width:95px;" onchange="guardarConfigPeriodo()" title="Nota mínima para aprobar">
+                <span id="info-bloques" style="font-weight:700; color:var(--brand-primary);"></span>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>🏫 Grados</h3>
+                    <input type="text" id="grado_nombre" placeholder="Ej: Primero Básico">
+                    <button type="button" class="btn-accent" onclick="agregarGrado()">+ Agregar Grado</button>
+                    <ul id="lista_grados"></ul>
+                </div>
+
+                <div class="card">
+                    <h3>🏷️ Secciones de Grados</h3>
+                    <select id="seccion_grado"></select>
+                    <input type="text" id="seccion_nombre" placeholder="Ej: Sección A">
+                    <button type="button" onclick="agregarSeccion()">+ Agregar Sección</button>
+                    <ul id="lista_secciones"></ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>👨‍🏫 Maestros</h3>
+                <input type="text" id="maestro_nombre" placeholder="Nombre del maestro">
+                <input type="text" id="maestro_especialidad" placeholder="Especialidad">
+                <input type="text" id="maestro_telefono" placeholder="Teléfono">
+                <button type="button" class="btn-accent" onclick="agregarMaestro()">+ Guardar Maestro</button>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>Nombre</th><th>Especialidad</th><th>Teléfono</th></tr>
+                        </thead>
+                        <tbody id="tabla_maestros"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🎓 Alumnos e Información Completa</h3>
+                <input type="text" id="alumno_nombre" placeholder="Nombre completo del alumno">
+                <input type="text" id="alumno_codigo" placeholder="Código / Carné">
+                <select id="alumno_grado"></select>
+                <select id="alumno_seccion"></select>
+                <input type="text" id="alumno_encargado" placeholder="Padre / Encargado">
+                <input type="text" id="alumno_telefono" placeholder="Tel. Encargado">
+                <button type="button" class="btn-success" onclick="agregarAlumno()">+ Inscribir Alumno</button>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Alumno</th>
+                                <th>Código</th>
+                                <th>Grado / Sección</th>
+                                <th>Encargado</th>
+                                <th>Teléfono</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla_alumnos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: MATERIAS Y TAREAS -->
+        <div id="tab-academico" class="tab-content">
+            <div class="card">
+                <h3>📚 Crear Materia Libremente</h3>
+                <input type="text" id="materia_nombre" placeholder="Nombre libre (Ej: Robótica, Matemática)">
+                <select id="materia_maestro"></select>
+                <select id="materia_grado"></select>
+                <button type="button" class="btn-accent" onclick="agregarMateria()">+ Crear Materia</button>
+                <ul id="lista_materias"></ul>
+            </div>
+
+            <div class="card card-accent">
+                <h3>📝 Agregar Tarea dentro de un Bloque/Período</h3>
+                <select id="tarea_materia"></select>
+                <select id="tarea_bloque"></select>
+                <input type="text" id="tarea_nombre" placeholder="Ej: Proyecto / Examen">
+                <input type="number" id="tarea_punteo" value="25" min="1" max="100" style="width:95px;">
+                <button type="button" onclick="agregarTarea()">+ Guardar Tarea</button>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Período</th>
+                                <th>Materia</th>
+                                <th>Tarea</th>
+                                <th>Punteo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla_tareas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: NOTAS Y PROMEDIOS -->
+        <div id="tab-notas" class="tab-content">
+            <div class="card card-accent">
+                <h3>📊 Control de Notas por Materia y Período (0–100 pts · Gana con 60+)</h3>
+                <select id="nota_materia" onchange="renderizarTablaNotas()"></select>
+                <select id="nota_bloque" onchange="renderizarTablaNotas()"></select>
+                <button type="button" class="btn-accent" onclick="guardarNotasPeriodo()">💾 Guardar Todas las Notas</button>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Alumno</th>
+                                <th>Tareas del Bloque</th>
+                                <th>Nota Período (0–100)</th>
+                                <th>Promedio Anual</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla_notas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: ASISTENCIA BIOMÉTRICA (ANDROID / iOS) -->
+        <div id="tab-asistencia" class="tab-content">
+            <div class="card card-accent">
+                <h3>👆 Asistencia por Huella / Face ID / Rostro (Android e iOS)</h3>
+                <select id="asist_alumno"></select>
+                <button type="button" class="btn-outline" onclick="vincularBiometriaAlumno()">🔑 Vincular Huella / Face ID</button>
+                <button type="button" class="btn-accent" onclick="verificarHuellaYMarcar()">👆 Marcar con Huella / Face ID</button>
+                <button type="button" onclick="iniciarCamaraRostro()">📷 Cámara Rostro</button>
+                <button type="button" class="btn-success" onclick="capturarRostroYMarcar()">✅ Capturar Rostro y Marcar</button>
+                <div id="estado-biometria" style="margin-top:8px; font-weight:600; color:var(--brand-primary);"></div>
+                <video id="video-rostro" autoplay playsinline></video>
+                <canvas id="canvas-rostro" style="display:none;"></canvas>
+            </div>
+
+            <div class="card">
+                <h3>📅 Registro de Asistencias</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>Fecha</th><th>Alumno</th><th>Método</th><th>Estado</th></tr>
+                        </thead>
+                        <tbody id="tabla_asistencia"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: COBROS -->
+        <div id="tab-cobros" class="tab-content">
+            <div class="card">
+                <h3>💳 Control de Cobros y Mensualidades</h3>
+                <select id="cobro_alumno"></select>
+                <input type="text" id="cobro_concepto" placeholder="Ej: Colegiatura Mes 1">
+                <input type="number" id="cobro_monto" placeholder="Monto" style="width:110px;">
+                <select id="cobro_estado">
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="Pagado">Pagado</option>
+                </select>
+                <button type="button" class="btn-accent" onclick="agregarCobro()">+ Registrar Cobro</button>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>Alumno</th><th>Concepto</th><th>Monto</th><th>Estado</th><th>Acción</th></tr>
+                        </thead>
+                        <tbody id="tabla_cobros"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 6: PORTAL PADRES -->
+        <div id="tab-padres" class="tab-content">
+            <div class="card card-accent">
+                <h3>👨‍👩‍👧 Portal de Información para Padres de Familia</h3>
+                <select id="portal_alumno" onchange="renderizarPortalPadres()"></select>
+                <div id="contenido_portal" style="margin-top:14px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://edkgnctjjxzvfzmighsw.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_SfSm5fvY5mJ_jPum_gp6yg_pQL3O9Hq';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const STORAGE_KEY = 'aguilasoft_app_v2';
+        const QUEUE_KEY = 'aguilasoft_queue_v2';
+
+        function fechaHoyISO() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function estaVigentePorFecha(licenciaExpira, activo = true) {
+            if (activo === false) return false;
+            if (!licenciaExpira) return true;
+            return fechaHoyISO() <= String(licenciaExpira).slice(0, 10);
+        }
+
+        async function validarVigenciaOrganizacion(sesionLocal) {
+            if (!sesionLocal) {
+                return { valida: false, motivo: 'Sin sesión activa. Inicia sesión desde el portal.' };
+            }
+            if (sesionLocal.rol === 'super_admin') {
+                return { valida: true, sesion: sesionLocal };
+            }
+
+            let activa = sesionLocal.org_activa !== false;
+            let expira = sesionLocal.licencia_expira || null;
+
+            if (navigator.onLine && sesionLocal.organizacion_id) {
+                const { data: org, error } = await supabaseClient
+                    .from('organizaciones')
+                    .select('activo, licencia_expira, nombre')
+                    .eq('id', sesionLocal.organizacion_id)
+                    .maybeSingle();
+
+                if (!error && org) {
+                    activa = org.activo !== false;
+                    expira = org.licencia_expira;
+                    sesionLocal.org_activa = activa;
+                    sesionLocal.licencia_expira = expira;
+                    sesionLocal.organizacion_nombre = org.nombre || sesionLocal.organizacion_nombre;
+                    localStorage.setItem('aguilasoft_sesion', JSON.stringify(sesionLocal));
+                }
+            }
+
+            if (!activa) {
+                return { valida: false, motivo: 'La cuenta de la institución está suspendida por falta de pago.' };
+            }
+            if (!estaVigentePorFecha(expira, activa)) {
+                return { valida: false, motivo: `El período contratado venció el ${String(expira).slice(0, 10)}. Renueva la renta para continuar.` };
+            }
+
+            return { valida: true, sesion: sesionLocal };
+        }
+
+        async function protegerModuloPorVigencia(sistemaRequerido) {
+            const raw = localStorage.getItem('aguilasoft_sesion');
+            const sesion = raw ? JSON.parse(raw) : null;
+
+            if (!sesion) {
+                window.location.href = 'index.html';
+                return false;
+            }
+
+            const permitidos = sesion.sistemas || [];
+            if (sesion.rol !== 'super_admin' && !permitidos.includes(sistemaRequerido)) {
+                alert(`Tu usuario no tiene habilitado el sistema ${sistemaRequerido.toUpperCase()}.`);
+                window.location.href = 'index.html';
+                return false;
+            }
+
+            const check = await validarVigenciaOrganizacion(sesion);
+            if (!check.valida) {
+                const ov = document.getElementById('overlay-vigencia');
+                document.getElementById('motivo-vigencia').textContent = check.motivo;
+                if (ov) ov.style.display = 'flex';
+                return false;
+            }
+
+            const sub = document.getElementById('subtitulo-org');
+            if (sub && sesion.organizacion_nombre) {
+                const expTxt = sesion.licencia_expira ? ` · Vence: ${String(sesion.licencia_expira).slice(0, 10)}` : '';
+                sub.textContent = `${sesion.organizacion_nombre}${expTxt} · Offline Sync`;
+            }
+
+            return true;
+        }
+
+        const sesionActual = JSON.parse(localStorage.getItem('aguilasoft_sesion') || 'null');
+        const MI_ESTABLECIMIENTO_ID = sesionActual?.organizacion_id || 1;
+
+        (function registrarManifiestoApp() {
+            const manifest = {
+                name: 'ÁguilaSoft Escolar',
+                short_name: 'ÁguilaSoft',
+                start_url: './',
+                display: 'standalone',
+                background_color: '#FFFFFF',
+                theme_color: '#154670',
+                icons: [{
+                    src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><polygon points="40,22 86,28 96,42 75,45 45,35" fill="%23154670"/><circle cx="67" cy="45" r="5" fill="%23EE6C12"/></svg>',
+                    sizes: '192x192',
+                    type: 'image/svg+xml'
+                }]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+        })();
+
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('btn-instalar').style.display = 'inline-block';
+        });
+
+        async function instalarApp() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            document.getElementById('btn-instalar').style.display = 'none';
+        }
+
+        const defaultState = {
+            config: { tipoPeriodo: 'bimestral', notaMinima: 60 },
+            grados: [],
+            secciones: [],
+            maestros: [],
+            alumnos: [],
+            materias: [],
+            tareas: [],
+            notas: {},
+            asistencias: [],
+            cobros: [],
+            credencialesBio: {}
+        };
+
+        let db = cargarEstadoLocal();
+        let colaSync = cargarColaLocal();
+
+        function cargarEstadoLocal() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+            } catch {
+                return structuredClone(defaultState);
+            }
+        }
+
+        function guardarEstadoLocal() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        function cargarColaLocal() {
+            try {
+                return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function guardarColaLocal() {
+            localStorage.setItem(QUEUE_KEY, JSON.stringify(colaSync));
+            actualizarIndicadoresRed();
+        }
+
+        function encolarOperacion(tabla, payload) {
+            colaSync.push({ id: Date.now() + Math.random(), tabla, payload });
+            guardarColaLocal();
+        }
+
+        function actualizarIndicadoresRed() {
+            const online = navigator.onLine;
+            const pill = document.getElementById('estado-red');
+            pill.textContent = online ? '🟢 En línea' : '🟠 Offline (Guardando local)';
+            pill.className = 'status-pill ' + (online ? 'status-online' : 'status-offline');
+            document.getElementById('pendientes-sync').textContent = `☁️ Pendientes: ${colaSync.length}`;
+        }
+
+        function mostrarMsg(txt) {
+            const m = document.getElementById('mensaje');
+            m.textContent = txt;
+            m.style.display = 'block';
+            setTimeout(() => { m.style.display = 'none'; }, 3500);
+        }
+
+        function alternarModoOscuro() {
+            document.body.classList.toggle('dark-mode');
+            const esOscuro = document.body.classList.contains('dark-mode');
+            document.getElementById('btn-tema').textContent = esOscuro ? '☀️ Claro' : '🌙 Oscuro';
+        }
+
+        function abrirTab(id, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if (btn) btn.classList.add('active');
+            renderizarTodo();
+        }
+
+        function obtenerBloques() {
+            const tipo = db.config.tipoPeriodo;
+            if (tipo === 'trimestral') return [1, 2, 3].map(n => ({ num: n, label: `Trimestre ${n}` }));
+            if (tipo === 'semestral') return [1, 2].map(n => ({ num: n, label: `Semestre ${n}` }));
+            return [1, 2, 3, 4].map(n => ({ num: n, label: `Bimestre ${n}` }));
+        }
+
+        function cambiarTipoPeriodo() {
+            db.config.tipoPeriodo = document.getElementById('tipo_periodo').value;
+            guardarEstadoLocal();
+            renderizarTodo();
+            mostrarMsg('Régimen de períodos actualizado');
+        }
+
+        function guardarConfigPeriodo() {
+            db.config.notaMinima = parseFloat(document.getElementById('nota_minima').value) || 60;
+            guardarEstadoLocal();
+            renderizarTablaNotas();
+        }
+
+        function agregarGrado() {
+            const nombre = document.getElementById('grado_nombre').value.trim();
+            if (!nombre) return alert('Escribe el nombre del grado');
+            db.grados.push({ id: Date.now(), nombre });
+            encolarOperacion('col_grados', { establecimiento_id: MI_ESTABLECIMIENTO_ID, nombre });
+            document.getElementById('grado_nombre').value = '';
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Grado guardado');
+        }
+
+        function agregarSeccion() {
+            const gradoId = Number(document.getElementById('seccion_grado').value);
+            const nombre = document.getElementById('seccion_nombre').value.trim();
+            if (!gradoId || !nombre) return alert('Selecciona grado y escribe la sección');
+            db.secciones.push({ id: Date.now(), gradoId, nombre });
+            encolarOperacion('col_secciones', { establecimiento_id: MI_ESTABLECIMIENTO_ID, grado_id: gradoId, nombre });
+            document.getElementById('seccion_nombre').value = '';
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Sección guardada');
+        }
+
+        function agregarMaestro() {
+            const nombre = document.getElementById('maestro_nombre').value.trim();
+            if (!nombre) return alert('Escribe el nombre del maestro');
+            const maestro = {
+                id: Date.now(),
+                nombre,
+                especialidad: document.getElementById('maestro_especialidad').value.trim() || '-',
+                telefono: document.getElementById('maestro_telefono').value.trim() || '-'
+            };
+            db.maestros.push(maestro);
+            encolarOperacion('col_maestros', {
+                establecimiento_id: MI_ESTABLECIMIENTO_ID,
+                nombre: maestro.nombre,
+                especialidad: maestro.especialidad,
+                telefono: maestro.telefono
+            });
+            ['maestro_nombre', 'maestro_especialidad', 'maestro_telefono'].forEach(id => document.getElementById(id).value = '');
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Maestro guardado');
+        }
+
+        function agregarAlumno() {
+            const nombre = document.getElementById('alumno_nombre').value.trim();
+            if (!nombre) return alert('Escribe el nombre del alumno');
+            const alumno = {
+                id: Date.now(),
+                nombre,
+                codigo: document.getElementById('alumno_codigo').value.trim() || '-',
+                gradoId: Number(document.getElementById('alumno_grado').value) || null,
+                seccionId: Number(document.getElementById('alumno_seccion').value) || null,
+                encargado: document.getElementById('alumno_encargado').value.trim() || '-',
+                telefono: document.getElementById('alumno_telefono').value.trim() || '-'
+            };
+            db.alumnos.push(alumno);
+            encolarOperacion('col_alumnos', {
+                establecimiento_id: MI_ESTABLECIMIENTO_ID,
+                nombre: alumno.nombre,
+                codigo: alumno.codigo,
+                encargado: alumno.encargado
+            });
+            ['alumno_nombre', 'alumno_codigo', 'alumno_encargado', 'alumno_telefono'].forEach(id => document.getElementById(id).value = '');
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Alumno inscrito');
+        }
+
+        function agregarMateria() {
+            const nombre = document.getElementById('materia_nombre').value.trim();
+            if (!nombre) return alert('Escribe el nombre de la materia');
+            db.materias.push({
+                id: Date.now(),
+                nombre,
+                maestroId: Number(document.getElementById('materia_maestro').value) || null,
+                gradoId: Number(document.getElementById('materia_grado').value) || null
+            });
+            encolarOperacion('col_cursos', { establecimiento_id: MI_ESTABLECIMIENTO_ID, nombre });
+            document.getElementById('materia_nombre').value = '';
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Materia creada');
+        }
+
+        function agregarTarea() {
+            const materiaId = Number(document.getElementById('tarea_materia').value);
+            const bloque = Number(document.getElementById('tarea_bloque').value);
+            const nombre = document.getElementById('tarea_nombre').value.trim();
+            const punteo = parseFloat(document.getElementById('tarea_punteo').value) || 0;
+            if (!materiaId || !nombre) return alert('Selecciona materia y escribe la tarea');
+            db.tareas.push({ id: Date.now(), materiaId, bloque, nombre, punteo });
+            encolarOperacion('col_tareas', { curso_id: materiaId, bimestre: bloque, nombre_tarea: nombre, punteo_maximo: punteo });
+            document.getElementById('tarea_nombre').value = '';
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Tarea guardada');
+        }
+
+        function renderizarTablaNotas() {
+            const materiaId = Number(document.getElementById('nota_materia').value);
+            const bloque = Number(document.getElementById('nota_bloque').value);
+            const bloques = obtenerBloques();
+            const tareasBloque = db.tareas.filter(t => t.materiaId === materiaId && t.bloque === bloque);
+            const descTareas = tareasBloque.length ? tareasBloque.map(t => `${t.nombre} (${t.punteo}p)`).join(', ') : 'Evaluación general';
+
+            const tbody = document.getElementById('tabla_notas');
+            tbody.innerHTML = db.alumnos.map(a => {
+                const keyActual = `${a.id}_${materiaId}_${bloque}`;
+                const notaActual = db.notas[keyActual] ?? '';
+
+                const notasBloques = bloques
+                    .map(b => db.notas[`${a.id}_${materiaId}_${b.num}`])
+                    .filter(v => typeof v === 'number' && !isNaN(v));
+
+                const promedio = notasBloques.length
+                    ? (notasBloques.reduce((acc, v) => acc + v, 0) / bloques.length).toFixed(1)
+                    : '0.0';
+                const aprueba = parseFloat(promedio) >= db.config.notaMinima;
+
+                return `<tr>
+                    <td>${a.nombre}</td>
+                    <td>${descTareas}</td>
+                    <td><input type="number" min="0" max="100" step="0.1" id="input_nota_${a.id}" value="${notaActual}" style="width:90px; margin:0;"></td>
+                    <td><strong>${promedio}</strong></td>
+                    <td class="${aprueba ? 'badge-ok' : 'badge-fail'}">${aprueba ? 'APROBADO' : 'REPROBADO'}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function guardarNotasPeriodo() {
+            const materiaId = Number(document.getElementById('nota_materia').value);
+            const bloque = Number(document.getElementById('nota_bloque').value);
+            if (!materiaId) return alert('Crea y selecciona una materia primero');
+
+            db.alumnos.forEach(a => {
+                const val = document.getElementById(`input_nota_${a.id}`)?.value;
+                if (val !== '' && val !== undefined) {
+                    const notaNum = parseFloat(val);
+                    db.notas[`${a.id}_${materiaId}_${bloque}`] = notaNum;
+                    encolarOperacion('col_notas', { alumno_id: a.id, tarea_id: materiaId, nota_obtenida: notaNum });
+                }
+            });
+            guardarEstadoLocal();
+            renderizarTablaNotas();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Notas guardadas correctamente');
+        }
+
+        function bufferToBase64(buf) {
+            return btoa(String.fromCharCode(...new Uint8Array(buf)));
+        }
+
+        function base64ToBuffer(b64) {
+            const bin = atob(b64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            return arr.buffer;
+        }
+
+        async function vincularBiometriaAlumno() {
+            const alumnoId = Number(document.getElementById('asist_alumno').value);
+            const alumno = db.alumnos.find(a => a.id === alumnoId);
+            if (!alumno) return alert('Selecciona un alumno primero');
+
+            if (!window.PublicKeyCredential) {
+                return alert('Este navegador no soporta biometría WebAuthn. Ábrelo desde Chrome en Android o Safari en iOS.');
+            }
+
+            try {
+                const challenge = crypto.getRandomValues(new Uint8Array(32));
+                const userId = new TextEncoder().encode(String(alumno.id));
+                const cred = await navigator.credentials.create({
+                    publicKey: {
+                        challenge,
+                        rp: { name: 'ÁguilaSoft Escolar' },
+                        user: { id: userId, name: alumno.codigo || alumno.nombre, displayName: alumno.nombre },
+                        pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+                        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                        timeout: 60000
+                    }
+                });
+
+                db.credencialesBio[alumnoId] = bufferToBase64(cred.rawId);
+                guardarEstadoLocal();
+                document.getElementById('estado-biometria').textContent = `✅ Huella / Face ID vinculado para ${alumno.nombre}`;
+                mostrarMsg('Biometría vinculada correctamente');
+            } catch (err) {
+                alert('No se pudo vincular la biometría del teléfono: ' + err.message);
+            }
+        }
+
+        async function verificarHuellaYMarcar() {
+            const alumnoId = Number(document.getElementById('asist_alumno').value);
+            const alumno = db.alumnos.find(a => a.id === alumnoId);
+            if (!alumno) return alert('Selecciona un alumno primero');
+
+            const credIdB64 = db.credencialesBio[alumnoId];
+            if (!credIdB64 || !window.PublicKeyCredential) {
+                if (window.PublicKeyCredential && !credIdB64) {
+                    return alert('Primero pulsa "Vincular Huella / Face ID" para registrar la biometría de este alumno en el teléfono.');
+                }
+                registrarAsistenciaLocal(alumnoId, 'huella-dispositivo');
+                return;
+            }
+
+            try {
+                const challenge = crypto.getRandomValues(new Uint8Array(32));
+                await navigator.credentials.get({
+                    publicKey: {
+                        challenge,
+                        allowCredentials: [{ id: base64ToBuffer(credIdB64), type: 'public-key' }],
+                        userVerification: 'required',
+                        timeout: 60000
+                    }
+                });
+                registrarAsistenciaLocal(alumnoId, 'huella/faceID');
+            } catch (err) {
+                alert('Verificación biométrica cancelada o fallida: ' + err.message);
+            }
+        }
+
+        async function iniciarCamaraRostro() {
+            try {
+                const video = document.getElementById('video-rostro');
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+                video.srcObject = stream;
+                video.style.display = 'block';
+                document.getElementById('estado-biometria').textContent = '📷 Cámara activa: enfoca el rostro y pulsa "Capturar Rostro y Marcar".';
+            } catch (err) {
+                alert('No se pudo abrir la cámara frontal: ' + err.message);
+            }
+        }
+
+        function capturarRostroYMarcar() {
+            const alumnoId = Number(document.getElementById('asist_alumno').value);
+            if (!alumnoId) return alert('Selecciona un alumno primero');
+
+            const video = document.getElementById('video-rostro');
+            if (video.srcObject) {
+                const canvas = document.getElementById('canvas-rostro');
+                canvas.width = video.videoWidth || 320;
+                canvas.height = video.videoHeight || 240;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            }
+            registrarAsistenciaLocal(alumnoId, 'rostro');
+        }
+
+        function registrarAsistenciaLocal(alumnoId, metodo) {
+            const registro = {
+                id: Date.now(),
+                fecha: fechaHoyISO(),
+                alumnoId,
+                metodo,
+                estado: 'Presente'
+            };
+            db.asistencias.unshift(registro);
+            encolarOperacion('col_asistencia', {
+                establecimiento_id: MI_ESTABLECIMIENTO_ID,
+                alumno_id: alumnoId,
+                fecha: registro.fecha,
+                metodo,
+                estado: 'Presente'
+            });
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg(`✅ Asistencia registrada (${metodo})`);
+        }
+
+        function agregarCobro() {
+            const alumnoId = Number(document.getElementById('cobro_alumno').value);
+            const concepto = document.getElementById('cobro_concepto').value.trim();
+            const monto = parseFloat(document.getElementById('cobro_monto').value);
+            const estado = document.getElementById('cobro_estado').value;
+            if (!alumnoId || !concepto || isNaN(monto)) return alert('Completa alumno, concepto y monto');
+            db.cobros.push({ id: Date.now(), alumnoId, concepto, monto, estado });
+            encolarOperacion('col_cobros', { establecimiento_id: MI_ESTABLECIMIENTO_ID, alumno_id: alumnoId, concepto, monto, estado });
+            document.getElementById('cobro_concepto').value = '';
+            document.getElementById('cobro_monto').value = '';
+            guardarEstadoLocal();
+            renderizarTodo();
+            if (navigator.onLine) sincronizarTodo(true);
+            mostrarMsg('Cobro registrado');
+        }
+
+        function alternarPagoCobro(id) {
+            const c = db.cobros.find(x => x.id === id);
+            if (c) {
+                c.estado = c.estado === 'Pagado' ? 'Pendiente' : 'Pagado';
+                guardarEstadoLocal();
+                renderizarTodo();
+            }
+        }
+
+        function renderizarPortalPadres() {
+            const alumnoId = Number(document.getElementById('portal_alumno').value);
+            const alumno = db.alumnos.find(a => a.id === alumnoId);
+            const cont = document.getElementById('contenido_portal');
+            if (!alumno) {
+                cont.innerHTML = '<p>No hay alumnos inscritos aún.</p>';
+                return;
+            }
+            const asists = db.asistencias.filter(x => x.alumnoId === alumno.id);
+            const cobros = db.cobros.filter(x => x.alumnoId === alumno.id);
+            const gradoNombre = db.grados.find(g => g.id === alumno.gradoId)?.nombre || '-';
+            const seccionNombre = db.secciones.find(s => s.id === alumno.seccionId)?.nombre || '-';
+
+            cont.innerHTML = `
+                <div class="card">
+                    <h4>${alumno.nombre} (${alumno.codigo})</h4>
+                    <p><strong>Grado / Sección:</strong> ${gradoNombre} - ${seccionNombre} | <strong>Encargado:</strong> ${alumno.encargado} (${alumno.telefono})</p>
+                    <p><strong>Asistencias:</strong> ${asists.length} | <strong>Cobros pendientes:</strong> ${cobros.filter(c => c.estado !== 'Pagado').length}</p>
+                </div>
+            `;
+        }
+
+        async function sincronizarTodo(silencioso = false) {
+            const vigente = await protegerModuloPorVigencia('colegio');
+            if (!vigente) return;
+
+            if (!navigator.onLine) {
+                actualizarIndicadoresRed();
+                if (!silencioso) mostrarMsg('Sin conexión: todo sigue guardado localmente');
+                return;
+            }
+
+            if (!silencioso) document.getElementById('loading').style.display = 'block';
+            try {
+                const restantes = [];
+                for (const op of colaSync) {
+                    const { error } = await supabaseClient.from(op.tabla).insert([op.payload]);
+                    if (error) restantes.push(op);
+                }
+                colaSync = restantes;
+                guardarColaLocal();
+
+                const [resAlumnos, resCursos, resTareas] = await Promise.all([
+                    supabaseClient.from('col_alumnos').select('*').eq('establecimiento_id', MI_ESTABLECIMIENTO_ID),
+                    supabaseClient.from('col_cursos').select('*').eq('establecimiento_id', MI_ESTABLECIMIENTO_ID),
+                    supabaseClient.from('col_tareas').select('*')
+                ]);
+
+                if (resAlumnos.data) {
+                    resAlumnos.data.forEach(rem => {
+                        if (!db.alumnos.some(loc => loc.nombre === rem.nombre && loc.codigo === (rem.codigo || '-'))) {
+                            db.alumnos.push({
+                                id: rem.id,
+                                nombre: rem.nombre,
+                                codigo: rem.codigo || '-',
+                                gradoId: null,
+                                seccionId: null,
+                                encargado: rem.encargado || '-',
+                                telefono: '-'
+                            });
+                        }
+                    });
+                }
+
+                if (resCursos.data) {
+                    resCursos.data.forEach(rem => {
+                        if (!db.materias.some(loc => loc.nombre === rem.nombre)) {
+                            db.materias.push({ id: rem.id, nombre: rem.nombre, maestroId: null, gradoId: null });
+                        }
+                    });
+                }
+
+                if (resTareas.data) {
+                    resTareas.data.forEach(rem => {
+                        if (!db.tareas.some(loc => loc.nombre === rem.nombre_tarea && loc.bloque === rem.bimestre)) {
+                            db.tareas.push({
+                                id: rem.id,
+                                materiaId: rem.curso_id,
+                                bloque: rem.bimestre,
+                                nombre: rem.nombre_tarea,
+                                punteo: rem.punteo_maximo
+                            });
+                        }
+                    });
+                }
+
+                guardarEstadoLocal();
+                renderizarTodo();
+                if (!silencioso) mostrarMsg('✅ Sincronización con Supabase completada');
+            } catch (err) {
+                console.warn('Error en sincronización:', err);
+                if (!silencioso) mostrarMsg('No se pudo completar la sincronización; los datos siguen a salvo localmente');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function renderizarTodo() {
+            actualizarIndicadoresRed();
+            document.getElementById('tipo_periodo').value = db.config.tipoPeriodo;
+            document.getElementById('nota_minima').value = db.config.notaMinima;
+
+            const bloques = obtenerBloques();
+            document.getElementById('info-bloques').textContent = `Períodos activos: ${bloques.length} (${bloques.map(b => b.label).join(', ')})`;
+
+            document.getElementById('lista_grados').innerHTML = db.grados.map(g => `<li>• ${g.nombre}</li>`).join('');
+            document.getElementById('lista_secciones').innerHTML = db.secciones.map(s => {
+                const g = db.grados.find(x => x.id === s.gradoId)?.nombre || '';
+                return `<li>• ${g} — ${s.nombre}</li>`;
+            }).join('');
+
+            const optsGrados = db.grados.map(g => `<option value="${g.id}">${g.nombre}</option>`).join('');
+            document.getElementById('seccion_grado').innerHTML = optsGrados;
+            document.getElementById('alumno_grado').innerHTML = optsGrados;
+            document.getElementById('materia_grado').innerHTML = optsGrados;
+
+            const optsSecciones = db.secciones.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('');
+            document.getElementById('alumno_seccion').innerHTML = optsSecciones;
+
+            document.getElementById('tabla_maestros').innerHTML = db.maestros.map(m =>
+                `<tr><td>${m.nombre}</td><td>${m.especialidad}</td><td>${m.telefono}</td></tr>`
+            ).join('');
+            document.getElementById('materia_maestro').innerHTML = db.maestros.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+
+            document.getElementById('tabla_alumnos').innerHTML = db.alumnos.map(a => {
+                const g = db.grados.find(x => x.id === a.gradoId)?.nombre || '-';
+                const s = db.secciones.find(x => x.id === a.seccionId)?.nombre || '-';
+                return `<tr><td>${a.nombre}</td><td>${a.codigo}</td><td>${g} / ${s}</td><td>${a.encargado}</td><td>${a.telefono}</td></tr>`;
+            }).join('');
+
+            document.getElementById('lista_materias').innerHTML = db.materias.map(m => {
+                const ma = db.maestros.find(x => x.id === m.maestroId)?.nombre || 'Sin maestro';
+                const gr = db.grados.find(x => x.id === m.gradoId)?.nombre || 'General';
+                return `<li>• <strong>${m.nombre}</strong> (${gr} — ${ma})</li>`;
+            }).join('');
+
+            const optsMaterias = db.materias.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+            const optsBloques = bloques.map(b => `<option value="${b.num}">${b.label}</option>`).join('');
+            document.getElementById('tarea_materia').innerHTML = optsMaterias;
+            document.getElementById('tarea_bloque').innerHTML = optsBloques;
+
+            const selNotaMat = document.getElementById('nota_materia');
+            const prevMat = selNotaMat.value;
+            selNotaMat.innerHTML = optsMaterias;
+            if (prevMat) selNotaMat.value = prevMat;
+
+            const selNotaBloque = document.getElementById('nota_bloque');
+            const prevBloque = selNotaBloque.value;
+            selNotaBloque.innerHTML = optsBloques;
+            if (prevBloque) selNotaBloque.value = prevBloque;
+
+            document.getElementById('tabla_tareas').innerHTML = db.tareas.map(t => {
+                const mat = db.materias.find(x => x.id === t.materiaId)?.nombre || '-';
+                const blq = bloques.find(b => b.num === t.bloque)?.label || `Bloque ${t.bloque}`;
+                return `<tr><td>${blq}</td><td>${mat}</td><td>${t.nombre}</td><td>${t.punteo} pts</td></tr>`;
+            }).join('');
+
+            const optsAlumnos = db.alumnos.map(a => `<option value="${a.id}">${a.nombre}</option>`).join('');
+            document.getElementById('asist_alumno').innerHTML = optsAlumnos;
+            document.getElementById('cobro_alumno').innerHTML = optsAlumnos;
+
+            const selPortal = document.getElementById('portal_alumno');
+            const prevPortal = selPortal.value;
+            selPortal.innerHTML = optsAlumnos;
+            if (prevPortal) selPortal.value = prevPortal;
+
+            document.getElementById('tabla_asistencia').innerHTML = db.asistencias.map(as => {
+                const al = db.alumnos.find(x => x.id === as.alumnoId)?.nombre || '-';
+                return `<tr><td>${as.fecha}</td><td>${al}</td><td>${as.metodo}</td><td>${as.estado}</td></tr>`;
+            }).join('');
+
+            document.getElementById('tabla_cobros').innerHTML = db.cobros.map(c => {
+                const al = db.alumnos.find(x => x.id === c.alumnoId)?.nombre || '-';
+                return `<tr>
+                    <td>${al}</td>
+                    <td>${c.concepto}</td>
+                    <td>${c.monto.toFixed(2)}</td>
+                    <td class="${c.estado === 'Pagado' ? 'badge-ok' : 'badge-fail'}">${c.estado}</td>
+                    <td><button type="button" class="btn-outline" onclick="alternarPagoCobro(${c.id})">Cambiar Estado</button></td>
+                </tr>`;
+            }).join('');
+
+            renderizarTablaNotas();
+            renderizarPortalPadres();
+        }
+
+        window.addEventListener('online', () => {
+            actualizarIndicadoresRed();
+            sincronizarTodo(false);
+        });
+        window.addEventListener('offline', actualizarIndicadoresRed);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const ok = await protegerModuloPorVigencia('colegio');
+            if (!ok) return;
+            renderizarTodo();
+            if (navigator.onLine) {
+                sincronizarTodo(true);
+            }
+        });
+    </script>
+</body>
+
+</html>
