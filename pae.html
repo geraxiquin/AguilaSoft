@@ -365,8 +365,8 @@
         // ==========================================
         // CONEXIÓN Y VALIDACIÓN DE VIGENCIA AGUILASOFT
         // ==========================================
-        const AGUILASOFT_SUPABASE_URL = 'https://zswdmbxevxfsyicqomdr.supabase.co';
-        const AGUILASOFT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpzd2RtYnhldnhmc3lpY3FvbWRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NTM2MTMsImV4cCI6MjA5MjEyOTYxM30.0W12H-zC365-U5c_N4x_Q7K0c8k0X5Z0X0X0X0X0X0';
+        const AGUILASOFT_SUPABASE_URL = 'https://edkgnctjjxzvfzmighsw.supabase.co'; // La misma del Portal
+        const AGUILASOFT_SUPABASE_KEY = 'sb_publishable_SfSm5fvY5mJ_jPum_gp6yg_pQL3O9Hq'; // La misma del Portal
         const supabaseAguila = window.supabase.createClient(AGUILASOFT_SUPABASE_URL, AGUILASOFT_SUPABASE_KEY);
         let aguilaOrgId = 'default';
 
@@ -392,6 +392,10 @@
 
         async function validarAccesoAguilaSoft() {
             try {
+                if (!window.supabase || !supabaseAguila) {
+                    window.location.href = 'index.html';
+                    return false;
+                }
                 const { data: { session } } = await supabaseAguila.auth.getSession();
                 if (!session || !session.user) {
                     window.location.href = 'index.html';
@@ -423,12 +427,12 @@
                         mostrarBloqueoAguilaSoft('Cuenta Suspendida', 'La suscripción de tu escuela u organización se encuentra inactiva. Contacta al administrador.');
                         return false;
                     }
-                    if (org.fecha_vencimiento) {
+                      if (org.licencia_expira) {
                         const hoy = new Date();
                         hoy.setHours(0, 0, 0, 0);
-                        const vence = new Date(org.fecha_vencimiento + 'T23:59:59');
+                        const vence = new Date(org.licencia_expira + 'T23:59:59');
                         if (hoy > vence) {
-                            mostrarBloqueoAguilaSoft('Suscripción Vencida', 'La renta de tu sistema PAE venció el ' + org.fecha_vencimiento + '. Por favor renueva tu mensualidad para continuar.');
+                            mostrarBloqueoAguilaSoft('Suscripción Vencida', 'La renta de tu sistema PAE venció el ' + org.licencia_expira + '. Por favor renueva tu mensualidad para continuar.');
                             return false;
                         }
                     }
@@ -465,7 +469,7 @@
         });
 
                function cargarDesdeIndexedDB() {
-            const dbName = aguilaOrgId === 'super_admin' ? "PAE_MultiEscuela" : `PAE_MultiEscuela_${aguilaOrgId}`;
+            const dbName = "PAE_MultiEscuela";
             const request = indexedDB.open(dbName, 2); 
             request.onupgradeneeded = e => { if(!e.target.result.objectStoreNames.contains("db_store")) e.target.result.createObjectStore("db_store"); };
             request.onsuccess = e => {
@@ -625,62 +629,7 @@
                     ocultarSpinner(); 
                 }
             }, 100);
-        }        function cargarMenusDepartamentales() {
-            if(!confirm("Esto borrará menús actuales y cargará los 15 oficiales. ¿Continuar?")) return;
-            mostrarSpinner("Cargando los 15 menús...");
-            setTimeout(() => {
-                try {
-                    // Iniciamos transacción para que sea rápido y seguro
-                    db.run("BEGIN TRANSACTION;");
-                    db.run("DELETE FROM recetas");
-                    
-                    const menus = [
-                        { nombre: "Menú 1: Refresco piña, Tamalito, Sandía", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Sandía", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Maíz en grano", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Frijol negro", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Repollo", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 2: Refresco jamaica, Tostada, Melón", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Melón", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Frijol negro", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 3: Refresco jamaica-piña, Huevos, Banano", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Piña", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Frijol negro", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Queso fresco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 4: Refresco tamarindo, Tostada salpicón, Banano", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de cerdo", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Carne vegetal", cant: 1/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Limón", cant: 5/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 5: Caliente manzana, Tamalito chipilín, Cóctel frutas", ing: [ { cat: "Bebida", prod: "Manzana criolla", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Sandía", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Piña", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Melón", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Complemento", prod: "Banano", cant: 7/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Maíz en grano", cant: 3.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Queso fresco", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chipilín", cant: 2/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 6: Refresco piña, Chao mein pollo, Banano", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Fideos chao mein", cant: 8/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Apio", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 7: Horchata manía, Hilachas res, Piña", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Manías", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Pan francés", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Papa", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 8: Arroz chocolate, Tortilla huevo, Papaya", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Chocolate", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 55/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tortillas de maíz", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebollín", cant: 2/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 9: Avena, Caldo res, Piña", ing: [ { cat: "Bebida", prod: "Avena en hojuelas", cant: 1.5/40, uni: "Paquetes", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Güisquil", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aguacate", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 10: Horchata, Tortilla pollo, Melón", ing: [ { cat: "Bebida", prod: "Arroz blanco", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Leche en polvo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Melón", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tortillas de maíz", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Repollo", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 11: Refresco melón, Pulique pollo, Banano", ing: [ { cat: "Bebida", prod: "Melón", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 5.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Harina de maíz", cant: 0.25/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 4/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Güisquil", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.5/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 12: Refresco jamaica, Arroz frito pollo, Papaya", ing: [ { cat: "Bebida", prod: "Rosa de jamaica", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 4.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Apio", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 1/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 13: Refresco tamarindo, Enchilada remolacha, Banano", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Banano", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Carne de res molida", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Carne vegetal", cant: 1/40, uni: "Paquetes", red: 1 }, { cat: "Sólido", prod: "Huevos de gallina", cant: 8/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Queso fresco", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tostadas", cant: 40/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Zanahoria", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.25/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Remolacha", cant: 14/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.25/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 14: Caliente piña, Sofrito pollo, Papaya", ing: [ { cat: "Bebida", prod: "Piña", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Bebida", prod: "Azúcar", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Papaya", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pechuga de pollo", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Tomate", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Zanahoria", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cebolla", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Chile pimiento", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.75/40, uni: "Tazas", red: 0 } ]},
-                        { nombre: "Menú 15: Refresco tamarindo, Pepián pollo, Piña", ing: [ { cat: "Bebida", prod: "Tamarindo", cant: 1/40, uni: "Libras", red: 0 }, { cat: "Bebida", prod: "Azúcar", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Complemento", prod: "Piña", cant: 4/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pollo entero", cant: 5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Arroz blanco", cant: 2/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Papa", cant: 1.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Pan pirujo", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Tomate", cant: 3/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Cebolla", cant: 0.5/40, uni: "Libras", red: 0 }, { cat: "Sólido", prod: "Güisquil", cant: 3/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Pepitoria", cant: 2/40, uni: "Onzas", red: 0 }, { cat: "Sólido", prod: "Ajonjolí", cant: 2/40, uni: "Onzas", red: 0 }, { cat: "Sólido", prod: "Chile guaque", cant: 1/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Chile pasa", cant: 2/40, uni: "Unidades", red: 1 }, { cat: "Sólido", prod: "Cilantro", cant: 1/40, uni: "Manojos", red: 1 }, { cat: "Sólido", prod: "Aceite", cant: 0.25/40, uni: "Tazas", red: 0 } ]}
-                    ];
-
-                    const stmtProd = db.prepare(`INSERT OR IGNORE INTO productos (nombre, unidad, precio, redondear) VALUES (?, ?, 0, ?)`);
-                    const stmtRec = db.prepare(`INSERT INTO recetas (menu, categoria, producto, cant_alumno) VALUES (?, ?, ?, ?)`);
-
-                    menus.forEach(m => {
-                        m.ing.forEach(i => {
-                            stmtProd.run([i.prod, i.uni, i.red]);
-                            stmtRec.run([m.nombre, i.cat, i.prod, i.cant]);
-                        });
-                    });
-
-                    stmtProd.free();
-                    stmtRec.free();
-                    
-                    db.run("COMMIT;");
-                    
-                    guardarEnIndexedDB(); 
-                    actualizarUI(); 
-                    mostrarAlerta("Los 15 Menús cargados correctamente.");
-                } catch (e) { 
-                    db.run("ROLLBACK;");
-                    console.error(e);
-                    mostrarAlerta("Error al cargar menús: " + e.message, "danger"); 
-                } finally { 
-                    ocultarSpinner(); 
-                }
-            }, 100);
-        }
-
-        function agregarCategoria() { const cat = document.getElementById('m0_cat_nombre').value.trim(); if(!cat) return; try { db.run(`INSERT INTO categorias (nombre) VALUES (?)`, [cat]); guardarEnIndexedDB(); document.getElementById('m0_cat_nombre').value = ''; actualizarUI(); mostrarAlerta("Agregada"); } catch(e) { mostrarAlerta("Ya existe", "danger"); } }
+        }        function agregarCategoria() { const cat = document.getElementById('m0_cat_nombre').value.trim(); if(!cat) return; try { db.run(`INSERT INTO categorias (nombre) VALUES (?)`, [cat]); guardarEnIndexedDB(); document.getElementById('m0_cat_nombre').value = ''; actualizarUI(); mostrarAlerta("Agregada"); } catch(e) { mostrarAlerta("Ya existe", "danger"); } }
         function guardarProducto() { const nom = document.getElementById('m1_prod_nombre').value.trim(); const uni = document.getElementById('m1_prod_unidad').value.trim(); const pre = parseFloat(document.getElementById('m1_prod_precio').value); const redondear = parseInt(document.getElementById('m1_prod_redondear').value); if(!nom || !uni || isNaN(pre)) return mostrarAlerta("Llene campos", "danger"); try { db.run(`INSERT OR REPLACE INTO productos (nombre, unidad, precio, redondear) VALUES (?, ?, ?, ?)`, [nom, uni, pre, redondear]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Guardado"); document.getElementById('m1_prod_nombre').value = ''; document.getElementById('m1_prod_unidad').value = ''; document.getElementById('m1_prod_precio').value = ''; } catch(e) { mostrarAlerta("Error", "danger"); } }
         function editarProducto(nombre, unidad, precio, redondear) { document.getElementById('m1_prod_nombre').value = nombre; document.getElementById('m1_prod_unidad').value = unidad; document.getElementById('m1_prod_precio').value = precio; document.getElementById('m1_prod_redondear').value = redondear; document.getElementById('m1_prod_precio').focus(); mostrarAlerta("Escriba el nuevo precio y presione el botón +"); }
         function agregarIngredienteMenu() { const menu = document.getElementById('m1_menu_nombre').value.trim(), cat = document.getElementById('m1_menu_cat').value, prod = document.getElementById('m1_menu_prod').value, cant = parseFloat(document.getElementById('m1_menu_cant').value); if(!menu || !cat || !prod || isNaN(cant)) return mostrarAlerta("Llene campos", "danger"); db.run(`INSERT INTO recetas (menu, categoria, producto, cant_alumno) VALUES (?, ?, ?, ?)`, [menu, cat, prod, cant]); guardarEnIndexedDB(); actualizarUI(); mostrarAlerta("Agregado"); }
