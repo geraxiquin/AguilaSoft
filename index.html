@@ -146,6 +146,12 @@
             color: var(--text-primary);
         }
 
+        input:disabled {
+            background: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+
         .row-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -243,6 +249,14 @@
         }
         .msg-ok { background: #E8F6EF; color: #125C39; border: 1px solid #8CD3B0; }
         .msg-err { background: #FDEDEC; color: #78281F; border: 1px solid #F5B7B1; }
+        
+        .link-reset {
+            color: var(--brand-primary);
+            font-size: 0.9rem;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .link-reset:hover { color: var(--brand-accent); }
     </style>
 </head>
 
@@ -294,6 +308,11 @@
             <input type="password" id="login-pass" placeholder="••••••••" required>
 
             <button type="submit" class="btn-accent" style="width:100%;" id="btn-entrar">Ingresar al Sistema</button>
+            
+            <!-- BOTÓN DE RECUPERACIÓN DE CONTRASEÑA -->
+            <div style="text-align: center; margin-top: 15px;">
+                <span class="link-reset" onclick="recuperarPassword()">¿Olvidaste tu contraseña?</span>
+            </div>
         </form>
     </div>
 
@@ -375,9 +394,13 @@
             </div>
         </div>
 
-        <!-- 3. Crear Usuario y Asignar Sistemas -->
+        <!-- 3. Crear / Editar Usuario y Asignar Sistemas -->
         <div class="card card-accent">
-            <h3>3. Crear Usuario y Asignar Sistemas</h3>
+            <h3 id="titulo-form-usuario">3. Crear Usuario y Asignar Sistemas</h3>
+            
+            <!-- CAMPO OCULTO PARA SABER SI ESTAMOS EDITANDO -->
+            <input type="hidden" id="usr-id" value="">
+
             <div class="row-grid">
                 <div>
                     <label>Nombre completo</label>
@@ -387,7 +410,7 @@
                     <label>Correo de acceso</label>
                     <input type="email" id="usr-email" placeholder="usuario@correo.com">
                 </div>
-                <div>
+                <div id="div-pass">
                     <label>Contraseña (mín. 6 caracteres)</label>
                     <input type="text" id="usr-pass" placeholder="Ej: Aguila2026*">
                 </div>
@@ -415,13 +438,16 @@
 
             <label>Sistemas habilitados:</label>
             <div class="checks-grid">
-                <label><input type="checkbox" class="chk-sys" value="colegio" checked> 🎓 Escolar</label>
+                <label><input type="checkbox" class="chk-sys" value="colegio"> 🎓 Escolar</label>
                 <label><input type="checkbox" class="chk-sys" value="pae"> 🍎 PAE</label>
                 <label><input type="checkbox" class="chk-sys" value="vacunas"> 💉 Vacunas</label>
                 <label><input type="checkbox" class="chk-sys" value="erp"> 🏢 ERP</label>
             </div>
 
-            <button type="button" class="btn-accent" onclick="crearUsuarioSistema()">✅ Crear Usuario y Asignar Acceso</button>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn-accent" id="btn-guardar-usuario" onclick="guardarUsuarioSistema()">✅ Crear Usuario y Asignar Acceso</button>
+                <button type="button" class="btn-outline" id="btn-cancelar-edicion" style="display: none; color: var(--danger); border-color: var(--danger);" onclick="cancelarEdicionUsuario()">❌ Cancelar Edición</button>
+            </div>
         </div>
 
         <!-- 4. Usuarios Registrados -->
@@ -436,7 +462,7 @@
                             <th>Organización</th>
                             <th>Rol</th>
                             <th>Sistemas</th>
-                            <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tabla-usuarios-admin"></tbody>
@@ -503,6 +529,9 @@
             window.location.href = info.archivo;
         }
 
+        // ==========================================
+        // AUTENTICACIÓN Y RECUPERACIÓN
+        // ==========================================
         async function iniciarSesion(e) {
             e.preventDefault();
             const email = document.getElementById('login-email').value.trim();
@@ -522,6 +551,27 @@
                 btn.disabled = false;
                 btn.textContent = 'Ingresar al Sistema';
             }
+        }
+
+        async function recuperarPassword() {
+            const email = document.getElementById('login-email').value.trim();
+            if (!email) return mostrarAlerta('login-msg', 'Escribe tu correo electrónico arriba primero.', true);
+
+            try {
+                const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+                    redirectTo: window.location.origin + '/reset-password.html',
+                });
+                if (error) throw error;
+                mostrarAlerta('login-msg', '✅ Te hemos enviado un correo con las instrucciones para cambiar tu contraseña. Revisa tu bandeja de entrada (y spam).');
+            } catch (err) {
+                mostrarAlerta('login-msg', 'Error al enviar el correo: ' + err.message, true);
+            }
+        }
+
+        async function cerrarSesion() {
+            await supabaseClient.auth.signOut();
+            localStorage.removeItem('aguilasoft_sesion');
+            window.location.href = 'index.html?logout=true';
         }
 
         async function enrutarUsuario(user) {
@@ -580,6 +630,30 @@
             }
 
             const permitidos = perfil.sistemas_permitidos || [];
+            
+            // Lógica para usuarios con múltiples sistemas (Selector)
+            if (permitidos.length > 1) {
+                document.getElementById('bienvenida-usuario').textContent = `Hola, ${perfil.nombre_completo}`;
+                document.getElementById('info-vigencia-usuario').textContent =
+                    `Organización: ${org?.nombre || 'General'} · Vigente hasta: ${expira ? String(expira).slice(0, 10) : 'Sin vencimiento'}`;
+
+                document.getElementById('grid-sistemas-usuario').innerHTML = permitidos.map(clave => {
+                    const s = RUTAS_SISTEMAS[clave];
+                    if (!s) return '';
+                    return `
+                        <div class="system-tile" onclick="irASistema('${clave}')">
+                            <div style="font-size:2rem; margin-bottom:8px;">${s.icono}</div>
+                            <h3 style="margin-bottom:6px;">${s.titulo}</h3>
+                            <p style="margin:0; color:var(--text-secondary); font-size:0.88rem;">${s.desc}</p>
+                        </div>
+                    `;
+                }).join('');
+                
+                document.getElementById('vista-selector').style.display = 'block';
+                return;
+            }
+
+            // Lógica para usuarios con un solo sistema o sistema principal
             if (perfil.sistema_principal && perfil.sistema_principal !== 'selector' && permitidos.includes(perfil.sistema_principal)) {
                 irASistema(perfil.sistema_principal);
                 return;
@@ -590,24 +664,15 @@
                 return;
             }
 
+            // Fallback si no tiene sistemas
             document.getElementById('bienvenida-usuario').textContent = `Hola, ${perfil.nombre_completo}`;
-            document.getElementById('info-vigencia-usuario').textContent =
-                `Organización: ${org?.nombre || 'General'} · Vigente hasta: ${expira ? String(expira).slice(0, 10) : 'Sin vencimiento'}`;
-
-            document.getElementById('grid-sistemas-usuario').innerHTML = permitidos.map(clave => {
-                const s = RUTAS_SISTEMAS[clave];
-                if (!s) return '';
-                return `
-                    <div class="system-tile" onclick="irASistema('${clave}')">
-                        <div style="font-size:2rem; margin-bottom:8px;">${s.icono}</div>
-                        <h3 style="margin-bottom:6px;">${s.titulo}</h3>
-                        <p style="margin:0; color:var(--text-secondary); font-size:0.88rem;">${s.desc}</p>
-                    </div>
-                `;
-            }).join('');
+            document.getElementById('grid-sistemas-usuario').innerHTML = '<p>No tienes sistemas asignados. Contacta al administrador.</p>';
             document.getElementById('vista-selector').style.display = 'block';
         }
 
+        // ==========================================
+        // PANEL DE ADMINISTRACIÓN
+        // ==========================================
         async function cargarDatosAdmin() {
             const { data: orgs } = await supabaseClient.from('organizaciones').select('*').order('nombre');
             const listaOrgs = orgs || [];
@@ -655,6 +720,14 @@
                     <td>${u.rol}</td>
                     <td>${(u.sistemas_permitidos || []).map(s => `<span class="badge">${s.toUpperCase()}</span>`).join('')}</td>
                     <td>
+                        <button type="button" class="btn-outline" style="padding:5px 9px; font-size:0.78rem; color: var(--brand-primary); border-color: var(--brand-primary);"
+                            onclick="prepararEdicionUsuario('${u.id}')">
+                            ✏️ Editar
+                        </button>
+                        <button type="button" class="btn-outline" style="padding:5px 9px; font-size:0.78rem; color: #154670;"
+                            onclick="enviarResetPassword('${u.email}')">
+                            📧 Clave
+                        </button>
                         <button type="button" class="btn-outline" style="padding:5px 9px; font-size:0.78rem;"
                             onclick="alternarEstadoUsuario('${u.id}', ${!u.activo})">
                             ${u.activo ? '✅ Activo' : '⛔ Suspendido'}
@@ -717,7 +790,11 @@
             await cargarDatosAdmin();
         }
 
-        async function crearUsuarioSistema() {
+        // ==========================================
+        // GESTIÓN DE USUARIOS
+        // ==========================================
+        async function guardarUsuarioSistema() {
+            const idEdicion = document.getElementById('usr-id').value;
             const nombre_completo = document.getElementById('usr-nombre').value.trim();
             const email = document.getElementById('usr-email').value.trim();
             const password = document.getElementById('usr-pass').value;
@@ -726,11 +803,34 @@
             const sistema_principal = document.getElementById('usr-principal').value;
             const sistemas_permitidos = Array.from(document.querySelectorAll('.chk-sys:checked')).map(c => c.value);
 
-            if (!nombre_completo || !email || password.length < 6) {
-                return mostrarAlerta('admin-msg', 'Completa nombre, correo y contraseña (mín. 6 caracteres).', true);
+            if (!nombre_completo || !email) {
+                return mostrarAlerta('admin-msg', 'Completa nombre y correo.', true);
             }
             if (sistemas_permitidos.length === 0) {
                 return mostrarAlerta('admin-msg', 'Selecciona al menos un sistema.', true);
+            }
+
+            // MODO EDICIÓN
+            if (idEdicion) {
+                const { error } = await supabaseClient.from('perfiles_usuarios').update({
+                    nombre_completo,
+                    rol,
+                    organizacion_id: organizacion_id ? Number(organizacion_id) : null,
+                    sistemas_permitidos,
+                    sistema_principal
+                }).eq('id', idEdicion);
+
+                if (error) return mostrarAlerta('admin-msg', 'Error al actualizar: ' + error.message, true);
+                
+                mostrarAlerta('admin-msg', '✅ Usuario actualizado correctamente.');
+                cancelarEdicionUsuario();
+                await cargarDatosAdmin();
+                return;
+            }
+
+            // MODO CREACIÓN
+            if (password.length < 6) {
+                return mostrarAlerta('admin-msg', 'La contraseña debe tener al menos 6 caracteres.', true);
             }
 
             const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -756,11 +856,69 @@
 
             if (perfilError) return mostrarAlerta('admin-msg', 'Error al guardar perfil: ' + perfilError.message, true);
 
+            mostrarAlerta('admin-msg', `✅ Usuario ${email} creado correctamente.`);
+            cancelarEdicionUsuario();
+            await cargarDatosAdmin();
+        }
+
+        async function prepararEdicionUsuario(userId) {
+            const { data: user, error } = await supabaseClient
+                .from('perfiles_usuarios')
+                .select('*')
+                .eq('id', userId)
+                .single();
+
+            if (error || !user) return mostrarAlerta('admin-msg', 'Error al cargar usuario', true);
+
+            // Llenar el formulario
+            document.getElementById('usr-id').value = user.id;
+            document.getElementById('usr-nombre').value = user.nombre_completo;
+            document.getElementById('usr-email').value = user.email;
+            document.getElementById('usr-email').disabled = true;
+            document.getElementById('usr-org').value = user.organizacion_id || '';
+            document.getElementById('usr-rol').value = user.rol;
+            document.getElementById('usr-principal').value = user.sistema_principal || 'selector';
+
+            document.querySelectorAll('.chk-sys').forEach(chk => {
+                chk.checked = (user.sistemas_permitidos || []).includes(chk.value);
+            });
+
+            document.getElementById('div-pass').style.display = 'none';
+            document.getElementById('titulo-form-usuario').textContent = '3. Editando Usuario: ' + user.nombre_completo;
+            document.getElementById('btn-guardar-usuario').textContent = '💾 Guardar Cambios';
+            document.getElementById('btn-cancelar-edicion').style.display = 'inline-block';
+
+            document.getElementById('titulo-form-usuario').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cancelarEdicionUsuario() {
+            document.getElementById('usr-id').value = '';
             document.getElementById('usr-nombre').value = '';
             document.getElementById('usr-email').value = '';
+            document.getElementById('usr-email').disabled = false;
             document.getElementById('usr-pass').value = '';
-            mostrarAlerta('admin-msg', `✅ Usuario ${email} creado correctamente.`);
-            await cargarDatosAdmin();
+            document.getElementById('usr-org').value = '';
+            document.getElementById('usr-rol').value = 'operador';
+            document.getElementById('usr-principal').value = 'colegio';
+            document.querySelectorAll('.chk-sys').forEach(chk => chk.checked = false);
+
+            document.getElementById('div-pass').style.display = 'block';
+            document.getElementById('titulo-form-usuario').textContent = '3. Crear Usuario y Asignar Sistemas';
+            document.getElementById('btn-guardar-usuario').textContent = '✅ Crear Usuario y Asignar Acceso';
+            document.getElementById('btn-cancelar-edicion').style.display = 'none';
+        }
+
+        async function enviarResetPassword(email) {
+            if (!confirm(`¿Enviar un correo de recuperación a ${email}?`)) return;
+            try {
+                const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+                    redirectTo: window.location.origin + '/reset-password.html',
+                });
+                if (error) throw error;
+                mostrarAlerta('admin-msg', `✅ Correo de recuperación enviado a ${email}`);
+            } catch (err) {
+                mostrarAlerta('admin-msg', 'Error: ' + err.message, true);
+            }
         }
 
         async function alternarEstadoUsuario(userId, nuevoEstado) {
@@ -772,14 +930,21 @@
             await cargarDatosAdmin();
         }
 
-        async function cerrarSesion() {
-            await supabaseClient.auth.signOut();
-            localStorage.removeItem('aguilasoft_sesion');
-            location.reload();
-        }
-
+        // ==========================================
+        // INICIALIZACIÓN
+        // ==========================================
         document.addEventListener('DOMContentLoaded', async () => {
             autocalcularFechaOrg();
+            
+            // Si venimos de cerrar sesión, no auto-loguear
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('logout')) {
+                document.getElementById('login-msg').textContent = 'Has cerrado sesión correctamente.';
+                document.getElementById('login-msg').className = 'msg-box msg-ok';
+                document.getElementById('login-msg').style.display = 'block';
+                return; 
+            }
+
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session?.user) {
                 await enrutarUsuario(session.user);
